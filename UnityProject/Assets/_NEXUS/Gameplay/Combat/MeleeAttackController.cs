@@ -183,7 +183,7 @@ namespace NEXUS.Gameplay.Combat
                 : targetLayersOverride;
 
             int count = Physics.OverlapSphereNonAlloc(center, attackDefinition.Radius,
-                overlapBuffer, mask, QueryTriggerInteraction.Ignore);
+                overlapBuffer, mask, QueryTriggerInteraction.Collide);
 
             if (count >= overlapBuffer.Length && !warnedFullBuffer)
             {
