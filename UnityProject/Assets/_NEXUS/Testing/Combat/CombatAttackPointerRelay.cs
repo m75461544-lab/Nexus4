@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || NEXUS_TEST_HARNESS
 using NEXUS.Input;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -17,3 +18,5 @@ namespace NEXUS.Testing.Combat
         }
     }
 }
+
+#endif

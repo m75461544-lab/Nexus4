@@ -1,7 +1,11 @@
 # NEXUS Combat Test Harness
 
 ## هدف
-این پوشه ابزارهای آزمایش جدا از کد تولیدی بازی را نگه می‌دارد. اسمبلی Runtime با شرط‌های کامپایل به Editor، Development Build یا نماد صریح `NEXUS_TEST_HARNESS` محدود شده است؛ اسمبلی Editor نیز فقط در Editor کامپایل می‌شود.
+این پوشه ابزارهای آزمایش جدا از کد تولیدی بازی را نگه می‌دارد. اسمبلی Editor فقط در Unity Editor کامپایل می‌شود. کدهای Runtime با شرط C# زیر محدود شده‌اند:
+
+`#if UNITY_EDITOR || DEVELOPMENT_BUILD || NEXUS_TEST_HARNESS`
+
+این شرط در Editor و Development Build فعال است و در Release عادی غیرفعال می‌ماند. عمداً از عبارت OR داخل `defineConstraints` استفاده نشده، چون عناصر آن فهرست در Unity باید همگی برقرار باشند.
 
 ## ساخت خودکار صحنه
 1. پروژه را در Unity 6.3 LTS باز کنید و مطمئن شوید Unity UI (UGUI) نصب است.
@@ -15,11 +19,11 @@
 - Reset دشمن ابتدا `HealthComponent.ResetHealth()` و سپس `EnemyBrain.ResetForSpawn(respawnPoint.position)` را اجرا می‌کند.
 - Pause مقدار قبلی `Time.timeScale` را نگه می‌دارد و در Resume، OnDisable یا OnDestroy آن را بازیابی می‌کند.
 - رویدادهای Health در OnEnable متصل و در OnDisable جدا می‌شوند. هر دشمن callback مختص خودش دارد تا دشمنانی با مقدار سلامتی یکسان با یکدیگر اشتباه نشوند.
-- دکمه Player Attack از PointerDown استفاده می‌کند؛ UI با GraphicRaycaster در مسیر ورودی لمسی قرار می‌گیرد.
+- دکمه Player Attack از `IPointerDownHandler` استفاده می‌کند؛ لمس دکمه در GraphicRaycaster ثبت می‌شود و ورودی حرکت/دوربین نباید هم‌زمان مصرف شود.
 
 ## محدودیت و ایمنی Build
 - صحنه آزمایشی را به فهرست صحنه‌های Build نسخه Release اضافه نکنید.
-- اسمبلی Harness در بیلد غیر-Development و خارج از Editor فقط در صورت تعریف دستی `NEXUS_TEST_HARNESS` وارد می‌شود. این نماد را برای Release تعریف نکنید.
+- در Release عادی، `DEVELOPMENT_BUILD` و `NEXUS_TEST_HARNESS` نباید تعریف شده باشند. نماد سفارشی `NEXUS_TEST_HARNESS` فقط برای ساخت آزمایشی صریح است.
 - اسمبلی Editor فقط برای Editor است.
 - Builder یک صحنه sandbox ساده با primitiveهای Unity می‌سازد؛ این صحنه نسخه هنری نهایی یا محیط جهان‌باز نیست.
 - اگر پروژه Package manifest یا تنظیمات Unity کامل نداشته باشد، ابتدا باید پروژه واقعی در Unity Editor باز و UGUI نصب شود.

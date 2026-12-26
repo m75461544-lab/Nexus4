@@ -1,3 +1,4 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD || NEXUS_TEST_HARNESS
 using System;
 using System.Text;
 using NEXUS.Gameplay.Combat;
@@ -369,3 +370,5 @@ namespace NEXUS.Testing.Combat
         }
     }
 }
+
+#endif

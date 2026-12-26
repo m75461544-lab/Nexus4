@@ -14,9 +14,7 @@
   "overrideReferences": false,
   "precompiledReferences": [],
   "autoReferenced": false,
-  "defineConstraints": [
-    "UNITY_EDITOR || DEVELOPMENT_BUILD || NEXUS_TEST_HARNESS"
-  ],
+  "defineConstraints": [],
   "versionDefines": [],
   "noEngineReferences": false
 }
