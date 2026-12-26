@@ -1,0 +1,2 @@
+using UnityEngine; using NEXUS.Core.Enums;
+namespace NEXUS.Core.Contracts { public interface ICameraContext { Transform CameraTarget {get;} Vector3 WorldVelocity {get;} CameraMode CurrentCameraMode {get;} bool IsFirstPerson {get;} } }
