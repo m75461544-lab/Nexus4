@@ -26,7 +26,7 @@ namespace NEXUS.Gameplay.Combat
         private float phaseTimer;
         private float cooldownTimer;
         private Collider[] overlapBuffer;
-        private readonly HashSet<int> hitTargetIds = new HashSet<int>();
+        private readonly HashSet<int> hitTargetIds = new HashSet<int>(16);
         private readonly List<MonoBehaviour> componentBuffer = new List<MonoBehaviour>(8);
         private bool warnedFullBuffer;
 
@@ -40,7 +40,18 @@ namespace NEXUS.Gameplay.Combat
             if (ownerHealthComponent != null)
                 ownerHealth = ownerHealthComponent as IHealthReadable;
             else
-                ownerHealth = GetComponent<IHealthReadable>();
+            {
+                MonoBehaviour[] components = GetComponents<MonoBehaviour>();
+                for (int i = 0; i < components.Length; i++)
+                {
+                    if (components[i] is IHealthReadable readable)
+                    {
+                        ownerHealth = readable;
+                        ownerHealthComponent = components[i];
+                        break;
+                    }
+                }
+            }
 
             overlapBuffer = new Collider[Mathf.Clamp(hitBufferCapacity, 1, 64)];
 
@@ -50,6 +61,8 @@ namespace NEXUS.Gameplay.Combat
                 Debug.LogError("NEXUS Combat: Input component must implement ICombatInputSource.", this);
             if (ownerHealthComponent != null && ownerHealth == null)
                 Debug.LogError("NEXUS Combat: Owner health component must implement IHealthReadable.", this);
+            if (ownerHealth == null)
+                Debug.LogWarning("NEXUS Combat: Owner health is not assigned; death will not automatically cancel this attack.", this);
         }
 
         private void Update()

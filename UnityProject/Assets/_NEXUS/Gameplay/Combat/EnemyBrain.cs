@@ -29,6 +29,8 @@ namespace NEXUS.Gameplay.Combat
         private IHealthReadable ownerHealth;
         private BrainState state;
         private Vector3 spawnPosition;
+        private float verticalVelocity;
+        [SerializeField] private float gravity = -20f;
 
         public string CurrentState => state.ToString();
 
@@ -42,7 +44,18 @@ namespace NEXUS.Gameplay.Combat
             if (ownerHealthComponent != null)
                 ownerHealth = ownerHealthComponent as IHealthReadable;
             else
-                ownerHealth = GetComponent<IHealthReadable>();
+            {
+                MonoBehaviour[] components = GetComponents<MonoBehaviour>();
+                for (int i = 0; i < components.Length; i++)
+                {
+                    if (components[i] is IHealthReadable readable)
+                    {
+                        ownerHealth = readable;
+                        ownerHealthComponent = components[i];
+                        break;
+                    }
+                }
+            }
 
             if (meleeAttack == null)
                 meleeAttack = GetComponent<MeleeAttackController>();
@@ -53,6 +66,10 @@ namespace NEXUS.Gameplay.Combat
                 Debug.LogError("NEXUS Enemy: Owner health must implement IHealthReadable.", this);
             if (meleeAttack == null)
                 Debug.LogError("NEXUS Enemy: Add a MeleeAttackController.", this);
+            if (ownerHealth == null)
+                Debug.LogWarning("NEXUS Enemy: Owner health is not assigned; Dead state cannot be detected.", this);
+            if (targetHealth == null)
+                Debug.LogWarning("NEXUS Enemy: Assign Target Health to prevent chasing a dead target.", this);
         }
 
         private void Update()
@@ -81,38 +98,41 @@ namespace NEXUS.Gameplay.Combat
                 if (meleeAttack != null)
                     meleeAttack.CancelAttack();
                 state = BrainState.Idle;
+                MoveWithGravity(Vector3.zero, dt);
                 return;
             }
 
             Vector3 toTarget = target.position - transform.position;
             Vector3 flatToTarget = Vector3.ProjectOnPlane(toTarget, Vector3.up);
             float distance = flatToTarget.magnitude;
+            Vector3 fromSpawn = Vector3.ProjectOnPlane(transform.position - spawnPosition, Vector3.up);
 
-            if (distance > leashRange)
+            // Leash is measured from the spawn point. If the target is too far away,
+            // or this enemy has wandered outside its leash, return to its start area.
+            if (distance > leashRange || fromSpawn.magnitude > leashRange)
             {
                 if (meleeAttack != null)
                     meleeAttack.CancelAttack();
                 state = BrainState.Idle;
+                Vector3 homeDirection = Vector3.ProjectOnPlane(spawnPosition - transform.position, Vector3.up);
+                MoveWithGravity(homeDirection.sqrMagnitude > 0.01f ? homeDirection.normalized : Vector3.zero, dt);
                 return;
             }
 
             if (distance > detectionRange && state == BrainState.Idle)
+            {
+                MoveWithGravity(Vector3.zero, dt);
                 return;
+            }
 
             if (distance > attackRange)
             {
                 state = BrainState.Chase;
                 if (meleeAttack != null)
                     meleeAttack.CancelAttack();
-
                 Vector3 direction = flatToTarget.normalized;
-                if (direction.sqrMagnitude > 0.0001f)
-                {
-                    Quaternion desiredRotation = Quaternion.LookRotation(direction, Vector3.up);
-                    transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation,
-                        NexusMath.ExpDampFactor(turnSharpness, dt));
-                    characterController.Move(direction * (moveSpeed * dt));
-                }
+                FaceTarget(flatToTarget, dt);
+                MoveWithGravity(direction, dt);
                 return;
             }
 
@@ -120,6 +140,7 @@ namespace NEXUS.Gameplay.Combat
             {
                 state = BrainState.Attack;
                 FaceTarget(flatToTarget, dt);
+                MoveWithGravity(Vector3.zero, dt);
                 return;
             }
 
@@ -132,6 +153,7 @@ namespace NEXUS.Gameplay.Combat
             {
                 state = BrainState.Chase;
             }
+            MoveWithGravity(Vector3.zero, dt);
         }
 
         private void FaceTarget(Vector3 flatDirection, float dt)
@@ -141,6 +163,17 @@ namespace NEXUS.Gameplay.Combat
             Quaternion desired = Quaternion.LookRotation(flatDirection.normalized, Vector3.up);
             transform.rotation = Quaternion.Slerp(transform.rotation, desired,
                 NexusMath.ExpDampFactor(turnSharpness, dt));
+        }
+
+        private void MoveWithGravity(Vector3 horizontalDirection, float dt)
+        {
+            if (characterController == null || !characterController.enabled)
+                return;
+            if (characterController.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
+            verticalVelocity += gravity * dt;
+            Vector3 motion = horizontalDirection * (moveSpeed * dt) + Vector3.up * (verticalVelocity * dt);
+            characterController.Move(motion);
         }
 
         private void EnterDead()
@@ -159,6 +192,8 @@ namespace NEXUS.Gameplay.Combat
             leashRange = Mathf.Max(attackRange, leashRange);
             moveSpeed = Mathf.Max(0f, moveSpeed);
             turnSharpness = Mathf.Max(0f, turnSharpness);
+            if (gravity > -0.01f)
+                gravity = -0.01f;
         }
     }
 }
