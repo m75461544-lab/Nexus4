@@ -17,7 +17,8 @@ var _attack_cooldown_left := 0.0
 
 func _physics_process(delta: float) -> void:
 	_attack_cooldown_left = maxf(0.0, _attack_cooldown_left - delta)
-	if Input.is_action_just_pressed("attack") or MobileInput.consume_attack():
+	var mobile_attack := MobileInput.consume_attack()
+	if Input.is_action_just_pressed("attack") or mobile_attack:
 		_perform_attack()
 	var mobile_camera_toggle := MobileInput.consume_camera_toggle()
 	if Input.is_action_just_pressed("camera_toggle") or mobile_camera_toggle:
