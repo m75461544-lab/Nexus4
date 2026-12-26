@@ -21,6 +21,8 @@ namespace NEXUS.Testing.Combat
             public HealthComponent health;
             public EnemyBrain brain;
             public Transform respawnPoint;
+            [NonSerialized] public Action<float, float> healthChangedHandler;
+            [NonSerialized] public Action depletedHandler;
         }
 
         [Header("Player")]
@@ -184,8 +186,12 @@ namespace NEXUS.Testing.Combat
                     continue;
 
                 enemyWasAlive[i] = entry.health.IsAlive;
-                entry.health.HealthChanged += OnEnemyHealthChanged;
-                entry.health.Depleted += OnEnemyDepleted;
+                int entryIndex = i;
+                entry.healthChangedHandler = (current, maximum) =>
+                    OnEnemyHealthChanged(entryIndex, current, maximum);
+                entry.depletedHandler = () => OnEnemyDepleted(entryIndex);
+                entry.health.HealthChanged += entry.healthChangedHandler;
+                entry.health.Depleted += entry.depletedHandler;
             }
         }
 
@@ -206,8 +212,12 @@ namespace NEXUS.Testing.Combat
                 if (entry == null || entry.health == null)
                     continue;
 
-                entry.health.HealthChanged -= OnEnemyHealthChanged;
-                entry.health.Depleted -= OnEnemyDepleted;
+                if (entry.healthChangedHandler != null)
+                    entry.health.HealthChanged -= entry.healthChangedHandler;
+                if (entry.depletedHandler != null)
+                    entry.health.Depleted -= entry.depletedHandler;
+                entry.healthChangedHandler = null;
+                entry.depletedHandler = null;
             }
         }
 
@@ -228,35 +238,22 @@ namespace NEXUS.Testing.Combat
             statusDirty = true;
         }
 
-        private void OnEnemyHealthChanged(float current, float maximum)
+        private void OnEnemyHealthChanged(int index, float current, float maximum)
         {
-            if (enemies == null)
+            if (enemyWasAlive == null || index < 0 || index >= enemyWasAlive.Length)
                 return;
 
-            for (int i = 0; i < enemies.Length; i++)
-            {
-                EnemyEntry entry = enemies[i];
-                if (entry == null || entry.health == null)
-                    continue;
+            bool isAlive = current > 0f;
+            if (enemyWasAlive[index] && !isAlive)
+                enemyHistory[index] = AppendHistory(enemyHistory[index], "Died");
+            else if (!enemyWasAlive[index] && isAlive)
+                enemyHistory[index] = AppendHistory(enemyHistory[index], "Revived");
 
-                // HealthChanged is emitted by the exact HealthComponent instance.
-                if (entry.health.CurrentHealth != current || !Mathf.Approximately(entry.health.MaxHealth, maximum))
-                    continue;
-
-                bool isAlive = current > 0f;
-                if (enemyWasAlive[i] && !isAlive)
-                    enemyHistory[i] = AppendHistory(enemyHistory[i], "Died");
-                else if (!enemyWasAlive[i] && isAlive)
-                    enemyHistory[i] = AppendHistory(enemyHistory[i], "Revived");
-
-                enemyWasAlive[i] = isAlive;
-                break;
-            }
-
+            enemyWasAlive[index] = isAlive;
             statusDirty = true;
         }
 
-        private void OnEnemyDepleted()
+        private void OnEnemyDepleted(int index)
         {
             statusDirty = true;
         }
