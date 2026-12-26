@@ -52,3 +52,14 @@ func _draw() -> void:
 		draw_rect(attack_button.get_global_rect(), Color(0.85, 0.25, 0.18, 0.38), true)
 	if fire_button != null and MobileInput.is_fire_touch_active():
 		draw_rect(fire_button.get_global_rect(), Color(0.12, 0.72, 0.95, 0.4), true)
+
+	# Minimal center reticle, shared by first-person and third-person camera modes.
+	var reticle_center: Vector2 = screen_size * 0.5
+	var reticle_color := Color(0.72, 0.96, 1.0, 0.92)
+	var reticle_gap := 6.0
+	var reticle_length := 10.0
+	draw_line(reticle_center + Vector2(-reticle_gap - reticle_length, 0.0), reticle_center + Vector2(-reticle_gap, 0.0), reticle_color, 2.0, true)
+	draw_line(reticle_center + Vector2(reticle_gap, 0.0), reticle_center + Vector2(reticle_gap + reticle_length, 0.0), reticle_color, 2.0, true)
+	draw_line(reticle_center + Vector2(0.0, -reticle_gap - reticle_length), reticle_center + Vector2(0.0, -reticle_gap), reticle_color, 2.0, true)
+	draw_line(reticle_center + Vector2(0.0, reticle_gap), reticle_center + Vector2(0.0, reticle_gap + reticle_length), reticle_color, 2.0, true)
+	draw_circle(reticle_center, 1.8, reticle_color)
