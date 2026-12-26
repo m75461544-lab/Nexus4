@@ -138,7 +138,7 @@ namespace NEXUS.Gameplay.Combat
                     returningHome = false;
                 else
                 {
-                    ReturnHome(fromSpawn, dt);
+                    ReturnHome(dt)
                     return;
                 }
             }
@@ -148,7 +148,7 @@ namespace NEXUS.Gameplay.Combat
             {
                 returningHome = fromSpawn.sqrMagnitude > HomeArrivalRadiusSqr;
                 if (returningHome)
-                    ReturnHome(fromSpawn, dt);
+                    ReturnHome(dt)
                 else
                     MoveWithGravity(Vector3.zero, dt);
                 return;
@@ -167,8 +167,6 @@ namespace NEXUS.Gameplay.Combat
             if (distance > attackRange)
             {
                 state = BrainState.Chase;
-                if (meleeAttack != null)
-                    meleeAttack.CancelAttack();
                 FaceTarget(flatToTarget, dt);
                 MoveWithGravity(flatToTarget.sqrMagnitude > 0.0001f
                     ? flatToTarget.normalized : Vector3.zero, dt);
@@ -190,6 +188,10 @@ namespace NEXUS.Gameplay.Combat
         /// <summary>Explicit pooling hook. Call after moving/repositioning and restoring health.</summary>
         public void ResetForSpawn(Vector3 newSpawnPosition)
         {
+            // CharacterController must be disabled while teleporting/repositioning.
+            if (characterController != null)
+                characterController.enabled = false;
+
             spawnPosition = newSpawnPosition;
             transform.position = newSpawnPosition;
             returningHome = false;
@@ -202,7 +204,7 @@ namespace NEXUS.Gameplay.Combat
                 meleeAttack.ResetAttackState();
         }
 
-        private void ReturnHome(Vector3 fromSpawn, float dt)
+        private void ReturnHome(float dt)
         {
             if (meleeAttack != null)
                 meleeAttack.CancelAttack();

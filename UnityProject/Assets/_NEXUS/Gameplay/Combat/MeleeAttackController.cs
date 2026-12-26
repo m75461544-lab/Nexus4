@@ -32,7 +32,6 @@ namespace NEXUS.Gameplay.Combat
         private readonly HashSet<int> hitTargetIds = new HashSet<int>(32);
         private readonly List<MonoBehaviour> componentBuffer = new List<MonoBehaviour>(8);
         private bool warnedFullBuffer;
-        private bool warnedEmptyMask;
 
         public bool IsBusy => phase != AttackPhase.Ready;
         public bool IsReady => phase == AttackPhase.Ready && cooldownTimer <= 0f;
@@ -226,7 +225,8 @@ namespace NEXUS.Gameplay.Combat
                     // Ignore this attacker's own damageable component/hierarchy.
                     if (candidate == ownerHealthComponent ||
                         candidate.gameObject == gameObject ||
-                        candidate.transform.IsChildOf(transform))
+                        candidate.transform.IsChildOf(transform) ||
+                        transform.IsChildOf(candidate.transform))
                         break;
 
                     // Deduplicate by the actual damage receiver, not its scene root.
