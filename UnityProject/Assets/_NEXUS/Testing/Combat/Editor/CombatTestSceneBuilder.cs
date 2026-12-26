@@ -417,10 +417,10 @@ namespace NEXUS.Testing.Combat.Editor
             // Keep the attack control away from the left-side movement touch zone.
             Button attackButton = CreateButton(safeRoot.transform, "Player Attack", font, 0f);
             RectTransform attackRect = attackButton.GetComponent<RectTransform>();
-            attackRect.anchorMin = Vector2.zero;
-            attackRect.anchorMax = Vector2.zero;
-            attackRect.pivot = Vector2.zero;
-            attackRect.anchoredPosition = new Vector2(24f, 24f);
+            attackRect.anchorMin = Vector2.one;
+            attackRect.anchorMax = Vector2.one;
+            attackRect.pivot = Vector2.one;
+            attackRect.anchoredPosition = new Vector2(-24f, 24f);
             attackRect.sizeDelta = new Vector2(220f, 64f);
 
             UnityEventTools.AddPersistentListener(damageButton.onClick, harness.DamagePlayer);
