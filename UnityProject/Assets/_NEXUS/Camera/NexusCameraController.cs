@@ -1,3 +1,4 @@
+using NEXUS.Core;
 using NEXUS.Core.Contracts;
 using NEXUS.Core.Enums;
 using UnityEngine;
@@ -68,16 +69,21 @@ namespace NEXUS.Camera
             if (cameraContext == null || cameraContext.CameraTarget == null)
                 return;
 
+            Vector2 look = Vector2.zero;
             if (inputSource != null)
+                look = NexusMath.Sanitize(inputSource.ConsumeLookDelta());
+
+            bool alive = healthReadable == null || healthReadable.IsAlive;
+            if (alive)
             {
-                // Always consume the delta, but do not rotate the view while the owner is dead.
-                Vector2 look = inputSource.ConsumeLookDelta();
-                if (healthReadable == null || healthReadable.IsAlive)
-                {
-                    yaw += look.x * lookSensitivity;
-                    pitch += look.y * lookSensitivity;
-                }
+                yaw += look.x * lookSensitivity;
+                pitch += look.y * lookSensitivity;
             }
+
+            float rawDeltaTime = Time.deltaTime;
+            if (rawDeltaTime <= 0f)
+                return;
+            float dt = NexusMath.SafeDeltaTime(rawDeltaTime);
 
             pitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
@@ -95,7 +101,7 @@ namespace NEXUS.Camera
                     desired = pivot + ray / length * Mathf.Max(0.12f, hit.distance - collisionPadding);
             }
 
-            float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
+            float blend = NexusMath.ExpDampFactor(followSharpness, dt);
             transform.position = Vector3.Lerp(transform.position, desired, blend);
             transform.rotation = rotation;
         }
@@ -106,6 +112,7 @@ namespace NEXUS.Camera
             maximumPitch = Mathf.Clamp(maximumPitch, 0f, 89f);
             if (maximumPitch < minimumPitch)
                 maximumPitch = minimumPitch;
+            lookSensitivity = Mathf.Max(0f, lookSensitivity);
         }
     }
 }
