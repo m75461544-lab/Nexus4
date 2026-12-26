@@ -20,6 +20,10 @@ func _physics_process(delta: float) -> void:
 	var mobile_attack := MobileInput.consume_attack()
 	if Input.is_action_just_pressed("attack") or mobile_attack:
 		_perform_attack()
+	if Input.is_action_just_pressed("fire") or MobileInput.consume_fire():
+		$WeaponSystem.fire()
+	if Input.is_action_just_pressed("switch_weapon") or MobileInput.consume_switch_weapon():
+		$WeaponSystem.switch_weapon()
 	var mobile_camera_toggle := MobileInput.consume_camera_toggle()
 	if Input.is_action_just_pressed("camera_toggle") or mobile_camera_toggle:
 		camera_rig.toggle_mode()

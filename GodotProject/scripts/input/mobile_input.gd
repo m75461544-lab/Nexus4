@@ -11,18 +11,25 @@ var _look_delta := Vector2.ZERO
 var _jump_requested := false
 var _camera_toggle_requested := false
 var _attack_requested := false
+var _fire_requested := false
+var _switch_weapon_requested := false
 var _jump_touch_active := false
 var _camera_touch_active := false
 var _attack_touch_active := false
+var _fire_touch_active := false
 var _jump_button_rect := Rect2()
 var _camera_button_rect := Rect2()
 var _attack_button_rect := Rect2()
+var _fire_button_rect := Rect2()
+var _switch_button_rect := Rect2()
 
 
-func set_hud_button_rects(camera_rect: Rect2, jump_rect: Rect2, attack_rect: Rect2) -> void:
+func set_hud_button_rects(camera_rect: Rect2, jump_rect: Rect2, attack_rect: Rect2, fire_rect: Rect2, switch_rect: Rect2) -> void:
 	_camera_button_rect = camera_rect
 	_jump_button_rect = jump_rect
 	_attack_button_rect = attack_rect
+	_fire_button_rect = fire_rect
+	_switch_button_rect = switch_rect
 
 
 func _input(event: InputEvent) -> void:
@@ -36,6 +43,13 @@ func _input(event: InputEvent) -> void:
 			if _jump_button_rect.has_point(touch.position):
 				_jump_requested = true
 				_jump_touch_active = true
+				return
+			if _fire_button_rect.has_point(touch.position):
+				_fire_requested = true
+				_fire_touch_active = true
+				return
+			if _switch_button_rect.has_point(touch.position):
+				_switch_weapon_requested = true
 				return
 			if _attack_button_rect.has_point(touch.position):
 				_attack_requested = true
@@ -61,6 +75,9 @@ func _input(event: InputEvent) -> void:
 				_jump_touch_active = false
 			if _attack_button_rect.has_point(touch.position):
 				_attack_touch_active = false
+	_fire_touch_active = false
+			if _fire_button_rect.has_point(touch.position):
+				_fire_touch_active = false
 
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
@@ -89,6 +106,8 @@ func _reset_touch_state() -> void:
 	_jump_requested = false
 	_camera_toggle_requested = false
 	_attack_requested = false
+	_fire_requested = false
+	_switch_weapon_requested = false
 	_jump_touch_active = false
 	_camera_touch_active = false
 	_attack_touch_active = false
@@ -142,3 +161,16 @@ func consume_attack() -> bool:
 
 func is_attack_touch_active() -> bool:
 	return _attack_touch_active
+
+func consume_fire() -> bool:
+	var result := _fire_requested
+	_fire_requested = false
+	return result
+
+func consume_switch_weapon() -> bool:
+	var result := _switch_weapon_requested
+	_switch_weapon_requested = false
+	return result
+
+func is_fire_touch_active() -> bool:
+	return _fire_touch_active

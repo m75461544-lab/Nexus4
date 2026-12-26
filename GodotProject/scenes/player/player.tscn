@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/camera/camera_rig.gd" id="2_camera"]
 [ext_resource type="Script" path="res://scripts/player/character_visual.gd" id="3_visual"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_system.gd" id="4_weapon"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape_player"]
 radius = 0.42
@@ -28,3 +29,6 @@ collision_mask = 1
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D"]
 current = true
+
+[node name="WeaponSystem" type="Node3D" parent="."]
+script = ExtResource("4_weapon")
