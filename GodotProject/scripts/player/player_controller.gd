@@ -4,12 +4,21 @@ extends CharacterBody3D
 @export var jump_velocity := 5.2
 @export var gravity_strength := 18.0
 @export var acceleration := 18.0
+@export var attack_range := 8.0
+@export var attack_damage := 25.0
+@export var attack_cooldown := 0.55
 
 @onready var camera_rig = $CameraRig
 @onready var visual: Node3D = $Visual
 
+var _attack_cooldown_left := 0.0
+
+
 
 func _physics_process(delta: float) -> void:
+	_attack_cooldown_left = maxf(0.0, _attack_cooldown_left - delta)
+	if Input.is_action_just_pressed("attack") or MobileInput.consume_attack():
+		_perform_attack()
 	var mobile_camera_toggle := MobileInput.consume_camera_toggle()
 	if Input.is_action_just_pressed("camera_toggle") or mobile_camera_toggle:
 		camera_rig.toggle_mode()
@@ -50,3 +59,23 @@ func _physics_process(delta: float) -> void:
 	if visual.has_method("set_motion_amount"):
 		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 		visual.set_motion_amount(clampf(horizontal_speed / move_speed, 0.0, 1.0) if is_on_floor() else 0.0)
+
+func _perform_attack() -> void:
+	if _attack_cooldown_left > 0.0:
+		return
+	_attack_cooldown_left = attack_cooldown
+	if visual.has_method("trigger_attack"):
+		visual.trigger_attack()
+	var camera := camera_rig.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
+	if camera == null:
+		return
+	var origin := camera.global_position
+	var direction := -camera.global_basis.z
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * attack_range, 2)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return
+	var target: Object = hit.get("collider")
+	if target != null and target.has_method("apply_damage"):
+		target.apply_damage(attack_damage)

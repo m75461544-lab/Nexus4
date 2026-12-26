@@ -23,8 +23,9 @@ func _process(_delta: float) -> void:
 func _update_button_rects() -> void:
 	var camera_button := get_node_or_null("CameraButton") as Control
 	var jump_button := get_node_or_null("JumpButton") as Control
-	if camera_button != null and jump_button != null:
-		MobileInput.set_hud_button_rects(camera_button.get_global_rect(), jump_button.get_global_rect())
+	var attack_button := get_node_or_null("AttackButton") as Control
+	if camera_button != null and jump_button != null and attack_button != null:
+		MobileInput.set_hud_button_rects(camera_button.get_global_rect(), jump_button.get_global_rect(), attack_button.get_global_rect())
 
 
 func _draw() -> void:
@@ -39,7 +40,10 @@ func _draw() -> void:
 
 	var camera_button := get_node_or_null("CameraButton") as Control
 	var jump_button := get_node_or_null("JumpButton") as Control
+	var attack_button := get_node_or_null("AttackButton") as Control
 	if camera_button != null and MobileInput.is_camera_touch_active():
 		draw_rect(camera_button.get_global_rect(), Color(0.35, 0.55, 0.82, 0.35), true)
 	if jump_button != null and MobileInput.is_jump_touch_active():
 		draw_rect(jump_button.get_global_rect(), Color(0.35, 0.55, 0.82, 0.35), true)
+	if attack_button != null and MobileInput.is_attack_touch_active():
+		draw_rect(attack_button.get_global_rect(), Color(0.85, 0.25, 0.18, 0.38), true)

@@ -10,15 +10,19 @@ var _move_origin := Vector2.ZERO
 var _look_delta := Vector2.ZERO
 var _jump_requested := false
 var _camera_toggle_requested := false
+var _attack_requested := false
 var _jump_touch_active := false
 var _camera_touch_active := false
+var _attack_touch_active := false
 var _jump_button_rect := Rect2()
 var _camera_button_rect := Rect2()
+var _attack_button_rect := Rect2()
 
 
-func set_hud_button_rects(camera_rect: Rect2, jump_rect: Rect2) -> void:
+func set_hud_button_rects(camera_rect: Rect2, jump_rect: Rect2, attack_rect: Rect2) -> void:
 	_camera_button_rect = camera_rect
 	_jump_button_rect = jump_rect
+	_attack_button_rect = attack_rect
 
 
 func _input(event: InputEvent) -> void:
@@ -32,6 +36,10 @@ func _input(event: InputEvent) -> void:
 			if _jump_button_rect.has_point(touch.position):
 				_jump_requested = true
 				_jump_touch_active = true
+				return
+			if _attack_button_rect.has_point(touch.position):
+				_attack_requested = true
+				_attack_touch_active = true
 				return
 
 			var screen_size := get_viewport().get_visible_rect().size
@@ -51,6 +59,8 @@ func _input(event: InputEvent) -> void:
 				_camera_touch_active = false
 			if _jump_button_rect.has_point(touch.position):
 				_jump_touch_active = false
+			if _attack_button_rect.has_point(touch.position):
+				_attack_touch_active = false
 
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
@@ -78,8 +88,10 @@ func _reset_touch_state() -> void:
 	_look_delta = Vector2.ZERO
 	_jump_requested = false
 	_camera_toggle_requested = false
+	_attack_requested = false
 	_jump_touch_active = false
 	_camera_touch_active = false
+	_attack_touch_active = false
 
 
 func consume_look_delta() -> Vector2:
@@ -122,3 +134,11 @@ func is_jump_touch_active() -> bool:
 
 func is_camera_touch_active() -> bool:
 	return _camera_touch_active
+
+func consume_attack() -> bool:
+	var result := _attack_requested
+	_attack_requested = false
+	return result
+
+func is_attack_touch_active() -> bool:
+	return _attack_touch_active

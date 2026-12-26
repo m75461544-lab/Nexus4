@@ -11,6 +11,7 @@ var _arms: Array[Node3D] = []
 var _forearms: Array[Node3D] = []
 var _walk_phase := 0.0
 var _motion_amount := 0.0
+var _attack_remaining := 0.0
 
 func _ready() -> void:
 	_setup_materials()
@@ -19,7 +20,11 @@ func _ready() -> void:
 func set_motion_amount(amount: float) -> void:
 	_motion_amount = clampf(amount, 0.0, 1.0)
 
+func trigger_attack() -> void:
+	_attack_remaining = 0.28
+
 func _process(delta: float) -> void:
+	_attack_remaining = maxf(0.0, _attack_remaining - delta)
 	_walk_phase = fposmod(_walk_phase + delta * lerpf(2.0, 10.0, _motion_amount), TAU)
 	var stride := sin(_walk_phase) * 0.62 * _motion_amount
 	var other_stride := sin(_walk_phase + PI) * 0.62 * _motion_amount
@@ -30,9 +35,10 @@ func _process(delta: float) -> void:
 		_shins[0].rotation.x = maxf(0.0, -stride) * 0.72
 		_shins[1].rotation.x = maxf(0.0, -other_stride) * 0.72
 		_arms[0].rotation.x = -stride * 0.48
-		_arms[1].rotation.x = -other_stride * 0.48
+		var attack_swing := sin((1.0 - _attack_remaining / 0.28) * PI) if _attack_remaining > 0.0 else 0.0
+		_arms[1].rotation.x = -other_stride * 0.48 - attack_swing * 0.95
 		_forearms[0].rotation.x = 0.12 + maxf(0.0, stride) * 0.22
-		_forearms[1].rotation.x = 0.12 + maxf(0.0, other_stride) * 0.22
+		_forearms[1].rotation.x = 0.12 + maxf(0.0, other_stride) * 0.22 + attack_swing * 0.35
 	position.y = absf(sin(_walk_phase * 2.0)) * 0.035 * _motion_amount
 
 func _setup_materials() -> void:
