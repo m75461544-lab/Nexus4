@@ -1,1 +1,0 @@
-using NEXUS.Core.Data; namespace NEXUS.Core.Contracts { public interface ILocomotionReadable { LocomotionSnapshot CurrentSnapshot {get;} } }
