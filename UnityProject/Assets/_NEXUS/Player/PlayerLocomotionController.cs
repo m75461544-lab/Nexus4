@@ -60,7 +60,8 @@ namespace NEXUS.Player
                 healthReadable = healthReadableComponent as IHealthReadable;
             else
             {
-                MonoBehaviour[] components = GetComponents<MonoBehaviour>();
+                // Health may live on a child hitbox in a composed player prefab.
+                MonoBehaviour[] components = GetComponentsInChildren<MonoBehaviour>(true);
                 for (int i = 0; i < components.Length; i++)
                 {
                     if (components[i] is IHealthReadable readable)
@@ -74,8 +75,8 @@ namespace NEXUS.Player
 
             if (inputSource == null)
                 Debug.LogError("NEXUS: Assign a component implementing IPlayerInputSource.", this);
-            if (healthReadableComponent != null && healthReadable == null)
-                Debug.LogError("NEXUS: The assigned health component must implement IHealthReadable.", this);
+            if (healthReadable == null)
+                Debug.LogWarning("NEXUS: No IHealthReadable was found. Player death lockout will be inactive.", this);
 
             if (movementReference == null && UnityEngine.Camera.main != null)
                 movementReference = UnityEngine.Camera.main.transform;
@@ -89,7 +90,6 @@ namespace NEXUS.Player
                 return;
 
             // Consume edge-triggered actions before any pause/time-step early return.
-            // A tap made on the frame Unity pauses must not fire after resume.
             bool cameraTogglePressed = inputSource.ReadCameraTogglePressed();
             bool jumpPressed = inputSource.ReadJumpPressed();
 
