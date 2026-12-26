@@ -36,8 +36,21 @@ namespace NEXUS.Player
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
-            if (inputSourceComponent == null) inputSourceComponent = GetComponent<MonoBehaviour>();
-            inputSource = inputSourceComponent as IPlayerInputSource;
+            if (inputSourceComponent != null)
+                inputSource = inputSourceComponent as IPlayerInputSource;
+            else
+            {
+                MonoBehaviour[] components = GetComponents<MonoBehaviour>();
+                for (int i = 0; i < components.Length; i++)
+                {
+                    if (components[i] is IPlayerInputSource source)
+                    {
+                        inputSourceComponent = components[i];
+                        inputSource = source;
+                        break;
+                    }
+                }
+            }
             if (inputSource == null) Debug.LogError("NEXUS: Assign a component implementing IPlayerInputSource.", this);
             if (movementReference == null && UnityEngine.Camera.main != null)
                 movementReference = UnityEngine.Camera.main.transform;

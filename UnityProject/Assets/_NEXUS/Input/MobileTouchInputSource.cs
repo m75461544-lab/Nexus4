@@ -16,9 +16,9 @@ namespace NEXUS.Input
 
         private void Update()
         {
-            for (int i = 0; i < Input.touchCount; i++)
+            for (int i = 0; i < UnityEngine.Input.touchCount; i++)
             {
-                Touch touch = Input.GetTouch(i);
+                Touch touch = UnityEngine.Input.GetTouch(i);
                 if (touch.phase == TouchPhase.Began)
                 {
                     if (touch.position.x < Screen.width * 0.5f && moveFingerId == -1)
