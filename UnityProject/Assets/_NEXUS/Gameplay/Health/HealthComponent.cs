@@ -1,3 +1,4 @@
+using System;
 using NEXUS.Core;
 using NEXUS.Core.Contracts;
 using UnityEngine;
@@ -5,6 +6,10 @@ using UnityEngine.Events;
 
 namespace NEXUS.Gameplay.Health
 {
+    /// <summary>Serializable health-change event for Unity Inspector listeners.</summary>
+    [Serializable]
+    public sealed class HealthChangedUnityEvent : UnityEvent<float, float> { }
+
     /// <summary>Reusable health state for player, NPC, and gameplay objects.</summary>
     [DisallowMultipleComponent]
     public sealed class HealthComponent : MonoBehaviour, IHealthReadable, IDamageable
@@ -14,7 +19,7 @@ namespace NEXUS.Gameplay.Health
         [SerializeField, Min(0f)] private float startingHealth = 100f;
 
         [Header("Events")]
-        [SerializeField] private UnityEvent<float, float> onHealthChanged = new UnityEvent<float, float>();
+        [SerializeField] private HealthChangedUnityEvent onHealthChanged = new HealthChangedUnityEvent();
         [SerializeField] private UnityEvent onDepleted = new UnityEvent();
 
         private float currentHealth;
@@ -56,7 +61,7 @@ namespace NEXUS.Gameplay.Health
             return applied;
         }
 
-        /// <summary>Restores finite positive health and returns the actual amount restored.</summary>
+        /// <summary>Restores finite positive health while alive; returns the actual amount restored.</summary>
         public float RestoreHealth(float amount)
         {
             if (!IsAlive || !NexusMath.IsFinite(amount) || amount <= 0f)
