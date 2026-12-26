@@ -42,6 +42,12 @@ namespace NEXUS.Input
                 return;
 
             Rect safeArea = Screen.safeArea;
+            // Android can briefly report an empty safe area during minimize,
+            // split-screen transitions, or display reconfiguration.
+            if (safeArea.width <= 0f || safeArea.height <= 0f ||
+                safeArea.xMax <= safeArea.xMin || safeArea.yMax <= safeArea.yMin)
+                return;
+
             if (hasApplied && safeArea == lastSafeArea &&
                 width == lastScreenWidth && height == lastScreenHeight)
                 return;

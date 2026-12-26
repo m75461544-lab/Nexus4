@@ -1,0 +1,21 @@
+{
+  "name": "NEXUS.Testing.Combat",
+  "rootNamespace": "NEXUS.Testing.Combat",
+  "references": [
+    "NEXUS.Core",
+    "NEXUS.Gameplay.Health",
+    "NEXUS.Gameplay.Combat",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_EDITOR || DEVELOPMENT_BUILD || NEXUS_TEST_HARNESS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
