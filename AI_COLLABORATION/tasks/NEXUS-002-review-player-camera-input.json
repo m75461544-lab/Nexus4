@@ -1,0 +1,58 @@
+{
+  "task_id": "NEXUS-002",
+  "title": "بازبینی مستقل سیستم‌های Player و Camera و ورودی لمسی اندروید",
+  "status": "READY_FOR_REVIEW",
+  "owner": "EXTERNAL_REVIEWER",
+  "target": {
+    "engine": "Unity 6.3 LTS",
+    "language": "C#",
+    "platform": "Android"
+  },
+  "base_branch": "unity-android-foundation",
+  "scope": [
+    "بازبینی UnityProject/Assets/_NEXUS/Input/MobileTouchInputSource.cs از نظر چرخه عمر لمس، چندلمسی، ورودی UI و سازگاری API",
+    "بازبینی UnityProject/Assets/_NEXUS/Player/PlayerLocomotionController.cs از نظر CharacterController، گرانش، پرش، محاسبه جهت حرکت و snapshot",
+    "بازبینی UnityProject/Assets/_NEXUS/Camera/NexusCameraController.cs از نظر orbit، pitch، دنبال‌کردن هدف، SphereCast و حالت اول‌شخص",
+    "بررسی سه فایل NEXUS.Input.asmdef، NEXUS.Player.asmdef و NEXUS.Camera.asmdef از نظر نام اسمبلی و وابستگی به NEXUS.Core",
+    "شناسایی ریسک‌های خاص Android و Unity 6.3، با تفکیک ایراد قطعی از مورد نیازمند تست"
+  ],
+  "out_of_scope": [
+    "تغییر مستقیم مخزن یا ایجاد commit و merge",
+    "تغییر APIهای عمومی Core بدون توضیح ضرورت و اثر",
+    "افزودن وابستگی یا Package جدید بدون دلیل و بررسی",
+    "ساخت وب‌اپلیکیشن یا کد React/TypeScript",
+    "ادعای اجرای Unity Editor، تست دستگاه یا ساخت APK در صورت اجرا نشدن واقعی"
+  ],
+  "deliverables": [
+    "گزارش مستقل با یافته‌ها، شدت، مسیر فایل و پیامد",
+    "پیشنهاد اصلاح محدود و مستدل",
+    "unified diff فقط برای ایرادهای قابل اثبات و در محدوده وظیفه",
+    "فهرست تست‌های واقعاً اجراشده و اجرا‌نشده",
+    "مواردی که برای اطمینان نیازمند Unity Editor یا دستگاه Android هستند"
+  ],
+  "acceptance_criteria": [
+    "هر یافته به فایل و عضو یا بخش مشخص ارجاع دهد",
+    "ایراد قطعی از ریسک احتمالی و نیازمند تست تفکیک شود",
+    "هیچ تست اجرا‌نشده PASS گزارش نشود",
+    "پیشنهادها با Unity 6.3 LTS و قراردادهای Core سازگار باشند",
+    "هیچ secret، token یا داده شخصی درخواست یا درج نشود",
+    "هیچ تغییر مستقیم در GitHub پیشنهاد یا ادعا نشود"
+  ],
+  "tests": [
+    {
+      "name": "بازبینی ایستای سورس Player، Camera و Input",
+      "status": "NOT_RUN",
+      "evidence": "باید توسط بازبین انجام شود؛ اجرای Unity Editor در این گردش کار در دسترس نیست."
+    },
+    {
+      "name": "کامپایل در Unity 6.3 LTS و تست روی Android",
+      "status": "NOT_RUN",
+      "evidence": "نیازمند Unity Editor و دستگاه یا محیط ساخت Android است."
+    }
+  ],
+  "security_notes": [
+    "فقط فایل‌های عمومی شاخه unity-android-foundation بررسی شوند.",
+    "هیچ API key، رمز، token یا اطلاعات حساب درخواست یا بازتولید نشود.",
+    "خروجی بازبین پیشنهاد محسوب می‌شود و فقط پس از بررسی مهندس اصلی قابل اعمال است."
+  ]
+}
