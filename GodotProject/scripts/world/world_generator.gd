@@ -164,7 +164,9 @@ func _create_tree(origin: Vector3, scale_factor: float) -> void:
 	tree.add_child(trunk)
 
 	for tier in range(3):
-		var crown_mesh := ConeMesh.new()
+		# CylinderMesh with a zero-radius top forms a cone in Godot 4.8.
+		var crown_mesh := CylinderMesh.new()
+		crown_mesh.top_radius = 0.0
 		crown_mesh.bottom_radius = 1.0 - tier * 0.19
 		crown_mesh.height = 1.75
 		crown_mesh.radial_segments = 7
