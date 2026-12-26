@@ -29,3 +29,13 @@
 - `CancelAttack()` فقط حمله جاری را لغو می‌کند و cooldown را نگه می‌دارد. `ResetAttackState()` برای pooling و پاک‌کردن cooldown است.
 - دکمه حمله در V1 edge-triggered است؛ نگه‌داشتن دکمه، کمبو، انیمیشن، صدا، stagger، block و dodge خارج از دامنه‌اند.
 - تست Unity Compile، PlayMode، Android touch و IL2CPP تا زمان اجرای پروژه در Unity Editor برابر NOT_RUN است.
+
+
+## نکته‌های صحنه آزمایشی NEXUS_Combat_Test
+- روی فرزند تمام‌صفحه Canvas با نام SafeAreaRoot، مؤلفه `SafeAreaFitter` از اسمبلی `NEXUS.Input` را اضافه کنید؛ صرفاً تغییر نام RectTransform به SafeAreaRoot، آن را با بریدگی صفحه هماهنگ نمی‌کند.
+- برای جلوگیری از Friendly Fire ناخواسته، در تست عادی از دو لایه جداگانه `PlayerHitbox` و `EnemyHitbox` استفاده کنید. تعریف حمله بازیکن فقط `EnemyHitbox` و تعریف حمله دشمن فقط `PlayerHitbox` را هدف بگیرد.
+- برای آزمون واقعی Self-Hit، موقتاً LayerMask Override را طوری تنظیم کنید که لایه Hitbox خود مهاجم نیز در آن باشد. این آزمون را در محیط جداگانه یا با دشمن دوم غیرفعال انجام دهید؛ لایه مشترک می‌تواند برخورد هم‌تیمی‌ها را نیز مجاز کند.
+- برای آزمون چند دشمن با والد مشترک، هر دو دشمن باید روی لایه `EnemyHitbox` باشند و تعریف حمله بازیکن همان لایه را هدف بگیرد.
+- CameraTarget در ارتفاع 1.55 و targetHeight برابر صفر، یا CameraTarget در مبدأ و targetHeight برابر 1.55 باشد؛ این دو مقدار را هم‌زمان روی 1.55 نگذارید.
+- `SafeAreaFitter` فقط RectTransform رابط کاربری را تنظیم می‌کند؛ EventSystem و GraphicRaycaster همچنان لازم‌اند. برای UI مبتنی بر Legacy Input از StandaloneInputModule استفاده کنید.
+- صحنه، Prefab، assetهای MeleeAttackDefinition و فایل‌های ProjectSettings/Packages در این مخزن تولید نشده‌اند. این سند نقشه اتصال است، نه صحنه آماده اجرا.

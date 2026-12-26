@@ -202,7 +202,7 @@ namespace NEXUS.Input
                 cameraTogglePressed = true;
         }
 
-        /// <summary>Connect to the mobile attack UI Button OnClick event.</summary>
+        /// <summary>Connect to UI PointerDown for responsive attacks; Button OnClick is also supported.</summary>
         public void PressAttack()
         {
             if (CanAcceptGameplayInput())

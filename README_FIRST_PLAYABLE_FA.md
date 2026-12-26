@@ -18,7 +18,7 @@
 2. روی Player مؤلفه‌های CharacterController، MobileTouchInputSource و PlayerLocomotionController را اضافه کنید.
 3. فیلد Input Source Component در PlayerLocomotionController را به MobileTouchInputSource همان بازیکن وصل کنید.
 4. روی Camera مؤلفه NexusCameraController را اضافه کنید. Camera Context Component را به PlayerLocomotionController و Input Source Component را به MobileTouchInputSource وصل کنید.
-5. یک UI Button برای پرش بسازید: Pointer Down به PressJump و Pointer Up به ReleaseJump.
+5. یک UI Button برای پرش بسازید: Pointer Down به PressJump و Pointer Up به ReleaseJump. روی پنل SafeAreaRoot مؤلفه SafeAreaFitter را قرار دهید تا دکمه‌ها با Screen.safeArea دستگاه هماهنگ شوند.
 6. یک UI Button برای تغییر نما بسازید و OnClick آن را به PressCameraToggle وصل کنید.
 7. لایه Player را از Collision Mask دوربین حذف کنید تا دوربین به کپسول بازیکن برخورد نکند.
 8. CharacterController را متناسب با قد مدل تنظیم و صحنه را روی دستگاه لمسی آزمایش کنید.
