@@ -144,20 +144,26 @@ namespace NEXUS.Testing.Combat.Editor
         {
             string path = GeneratedFolder + "/" + assetName + ".asset";
             MeleeAttackDefinition definition = AssetDatabase.LoadAssetAtPath<MeleeAttackDefinition>(path);
-            if (definition == null)
-            {
+            bool isNew = definition == null;
+            if (isNew)
                 definition = ScriptableObject.CreateInstance<MeleeAttackDefinition>();
-                SetFloat(definition, "damage", damage);
-                SetFloat(definition, "radius", radius);
-                SetVector3(definition, "localCenter", center);
-                SetInt(definition, "targetLayers", targetMask);
-                SetInt(definition, "triggerInteraction", (int)QueryTriggerInteraction.Collide);
-                SetFloat(definition, "windup", windup);
-                SetFloat(definition, "activeDuration", active);
-                SetFloat(definition, "recovery", recovery);
-                SetFloat(definition, "cooldown", cooldown);
+
+            // Rebuild deterministic test data on every run, including existing assets.
+            SetFloat(definition, "damage", damage);
+            SetFloat(definition, "radius", radius);
+            SetVector3(definition, "localCenter", center);
+            SetInt(definition, "targetLayers", targetMask);
+            SetInt(definition, "triggerInteraction", (int)QueryTriggerInteraction.Collide);
+            SetFloat(definition, "windup", windup);
+            SetFloat(definition, "activeDuration", active);
+            SetFloat(definition, "recovery", recovery);
+            SetFloat(definition, "cooldown", cooldown);
+
+            if (isNew)
                 AssetDatabase.CreateAsset(definition, path);
-            }
+            else
+                EditorUtility.SetDirty(definition);
+
             return definition;
         }
 
@@ -196,6 +202,8 @@ namespace NEXUS.Testing.Combat.Editor
 
             health = player.AddComponent<HealthComponent>();
             input = player.AddComponent<MobileTouchInputSource>();
+            SetFloat(input, "movementRadiusDp", 72f);
+            SetFloat(input, "movementDeadzone", 0.12f);
             locomotion = player.AddComponent<PlayerLocomotionController>();
             melee = player.AddComponent<MeleeAttackController>();
 
