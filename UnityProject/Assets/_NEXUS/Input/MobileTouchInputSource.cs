@@ -64,8 +64,13 @@ namespace NEXUS.Input
 
         private void OnDisable()
         {
-            moveFingerId = -1; lookFingerId = -1;
-            moveValue = Vector2.zero; lookDelta = Vector2.zero; jumpHeld = false;
+            moveFingerId = -1;
+            lookFingerId = -1;
+            moveValue = Vector2.zero;
+            lookDelta = Vector2.zero;
+            jumpPressed = false;
+            jumpHeld = false;
+            cameraTogglePressed = false;
         }
     }
 }
