@@ -70,7 +70,7 @@ func _perform_attack() -> void:
 	var camera := camera_rig.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
 	if camera == null:
 		return
-	var origin := camera.global_position
+	var origin := global_position + Vector3.UP * 0.2
 	var direction := -camera.global_basis.z
 	var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * attack_range, 2)
 	query.exclude = [get_rid()]
