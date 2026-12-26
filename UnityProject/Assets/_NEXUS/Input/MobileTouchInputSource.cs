@@ -23,7 +23,9 @@ namespace NEXUS.Input
                 {
                     if (touch.position.x < Screen.width * 0.5f && moveFingerId == -1)
                     { moveFingerId = touch.fingerId; moveOrigin = touch.position; moveValue = Vector2.zero; }
-                    else if (touch.position.x >= Screen.width * 0.5f && lookFingerId == -1)
+                    // Reserve the bottom-right quarter for on-screen UI buttons.
+                    else if (touch.position.x >= Screen.width * 0.5f &&
+                        touch.position.y >= Screen.height * 0.25f && lookFingerId == -1)
                         lookFingerId = touch.fingerId;
                 }
                 if (touch.fingerId == moveFingerId)
