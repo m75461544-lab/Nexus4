@@ -17,7 +17,7 @@
 5. برای بازیکن، `MeleeAttackController` را روی ریشه بازیکن قرار دهید؛ Attack Definition و MobileTouchInputSource را متصل کنید. اگر بیش از یک IHealthReadable در Prefab وجود دارد، Owner Health را صریحاً تعیین کنید.
 6. برای دکمه حمله، رویداد Pointer Down را به `MobileTouchInputSource.PressAttack` متصل کنید تا ورودی در شروع لمس ثبت شود. اتصال Button OnClick نیز کار می‌کند اما در لحظه رها کردن لمس ثبت می‌شود. دکمه باید داخل Safe Area باشد و با کنترل‌های دیگر هم‌پوشانی نداشته باشد.
 7. برای هر دشمن، CharacterController، HealthComponent و MeleeAttackController اضافه کنید. در EnemyBrain، Target، Target Health و در صورت ابهام Owner Health را صریحاً متصل کنید.
-8. برای pooling، پس از جابه‌جایی دشمن و بازیابی سلامتی، `EnemyBrain.ResetForSpawn(position)` را فراخوانی کنید تا spawn point، حرکت و cooldown مبارزه بازنشانی شوند.
+8. برای pooling، پس از بازیابی سلامتی، `EnemyBrain.ResetForSpawn(position)` را فراخوانی کنید تا spawn point، حرکت و cooldown مبارزه بازنشانی شوند. این متد پیش از جابه‌جایی، `CharacterController` را موقتاً غیرفعال و پس از تنظیم موقعیت، متناسب با وضعیت زنده/مرده دوباره تنظیم می‌کند.
 
 ## رفتار و محدودیت‌ها
 - هر گیرنده آسیب (`IDamageable`) در هر Swing فقط یک بار آسیب می‌بیند؛ شناسه از خود کامپوننت آسیب‌پذیر گرفته می‌شود، نه `transform.root`. بنابراین چند دشمن زیر یک والد مشترک، اهداف جدا باقی می‌مانند. فیلتر self-hit ریشه، فرزندان و اجداد کنترلر حمله را پوشش می‌دهد؛ با وجود چند Health روی Prefab، Owner Health را صریحاً تعیین کنید.

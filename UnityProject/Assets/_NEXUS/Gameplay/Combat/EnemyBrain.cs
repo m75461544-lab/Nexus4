@@ -138,7 +138,7 @@ namespace NEXUS.Gameplay.Combat
                     returningHome = false;
                 else
                 {
-                    ReturnHome(dt)
+                    ReturnHome(dt);
                     return;
                 }
             }
@@ -148,7 +148,7 @@ namespace NEXUS.Gameplay.Combat
             {
                 returningHome = fromSpawn.sqrMagnitude > HomeArrivalRadiusSqr;
                 if (returningHome)
-                    ReturnHome(dt)
+                    ReturnHome(dt);
                 else
                     MoveWithGravity(Vector3.zero, dt);
                 return;
