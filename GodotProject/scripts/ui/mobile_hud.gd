@@ -1,8 +1,5 @@
 extends Control
 
-@onready var camera_button: Button = $CameraButton
-@onready var jump_button: Button = $JumpButton
-
 const JOYSTICK_DEFAULT_CENTER := Vector2(128.0, 0.0)
 const JOYSTICK_BASE_RADIUS := 64.0
 const JOYSTICK_KNOB_RADIUS := 27.0
@@ -10,13 +7,24 @@ const JOYSTICK_BOTTOM_MARGIN := 122.0
 
 
 func _ready() -> void:
-	camera_button.pressed.connect(_on_camera_pressed)
-	jump_button.pressed.connect(_on_jump_pressed)
+	_update_button_rects()
 	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_update_button_rects()
 
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+
+
+func _update_button_rects() -> void:
+	var camera_button := get_node_or_null("CameraButton") as Control
+	var jump_button := get_node_or_null("JumpButton") as Control
+	if camera_button != null and jump_button != null:
+		MobileInput.set_hud_button_rects(camera_button.get_global_rect(), jump_button.get_global_rect())
 
 
 func _draw() -> void:
@@ -29,10 +37,9 @@ func _draw() -> void:
 	draw_circle(knob_center, JOYSTICK_KNOB_RADIUS, Color(0.48, 0.62, 0.82, 0.82))
 	draw_arc(knob_center, JOYSTICK_KNOB_RADIUS, 0.0, TAU, 32, Color(0.90, 0.94, 1.0, 0.9), 2.0)
 
-
-func _on_camera_pressed() -> void:
-	MobileInput.request_camera_toggle()
-
-
-func _on_jump_pressed() -> void:
-	MobileInput.request_jump()
+	var camera_button := get_node_or_null("CameraButton") as Control
+	var jump_button := get_node_or_null("JumpButton") as Control
+	if camera_button != null and MobileInput.is_camera_touch_active():
+		draw_rect(camera_button.get_global_rect(), Color(0.35, 0.55, 0.82, 0.35), true)
+	if jump_button != null and MobileInput.is_jump_touch_active():
+		draw_rect(jump_button.get_global_rect(), Color(0.35, 0.55, 0.82, 0.35), true)

@@ -2,9 +2,6 @@ extends Node
 
 const MOVE_RADIUS := 92.0
 const JOYSTICK_DEADZONE := 0.12
-const BUTTON_TOP_RATIO := 0.15
-const BUTTON_LEFT_RATIO := 0.77
-const BUTTON_SPLIT_FROM_RIGHT := 145.0
 
 var move_vector := Vector2.ZERO
 var _move_touch_id := -1
@@ -13,23 +10,31 @@ var _move_origin := Vector2.ZERO
 var _look_delta := Vector2.ZERO
 var _jump_requested := false
 var _camera_toggle_requested := false
+var _jump_touch_active := false
+var _camera_touch_active := false
+var _jump_button_rect := Rect2()
+var _camera_button_rect := Rect2()
+
+
+func set_hud_button_rects(camera_rect: Rect2, jump_rect: Rect2) -> void:
+	_camera_button_rect = camera_rect
+	_jump_button_rect = jump_rect
 
 
 func _input(event: InputEvent) -> void:
-	var screen_size := get_viewport().get_visible_rect().size
-
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			# Route HUD touches directly by touch index. This supports a button
-			# press while another finger continues moving or looking.
-			if touch.position.y <= screen_size.y * BUTTON_TOP_RATIO and touch.position.x >= screen_size.x * BUTTON_LEFT_RATIO:
-				if touch.position.x < screen_size.x - BUTTON_SPLIT_FROM_RIGHT:
-					_camera_toggle_requested = true
-				else:
-					_jump_requested = true
+			if _camera_button_rect.has_point(touch.position):
+				_camera_toggle_requested = true
+				_camera_touch_active = true
+				return
+			if _jump_button_rect.has_point(touch.position):
+				_jump_requested = true
+				_jump_touch_active = true
 				return
 
+			var screen_size := get_viewport().get_visible_rect().size
 			if touch.position.x <= screen_size.x * 0.46 and _move_touch_id == -1:
 				_move_touch_id = touch.index
 				_move_origin = touch.position
@@ -42,6 +47,10 @@ func _input(event: InputEvent) -> void:
 				move_vector = Vector2.ZERO
 			if touch.index == _look_touch_id:
 				_look_touch_id = -1
+			if _camera_button_rect.has_point(touch.position):
+				_camera_touch_active = false
+			if _jump_button_rect.has_point(touch.position):
+				_jump_touch_active = false
 
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
@@ -69,6 +78,8 @@ func _reset_touch_state() -> void:
 	_look_delta = Vector2.ZERO
 	_jump_requested = false
 	_camera_toggle_requested = false
+	_jump_touch_active = false
+	_camera_touch_active = false
 
 
 func consume_look_delta() -> Vector2:
@@ -103,3 +114,11 @@ func is_move_active() -> bool:
 
 func get_move_origin() -> Vector2:
 	return _move_origin
+
+
+func is_jump_touch_active() -> bool:
+	return _jump_touch_active
+
+
+func is_camera_touch_active() -> bool:
+	return _camera_touch_active
