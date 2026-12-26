@@ -1,7 +1,10 @@
 extends Node
 
 const MOVE_RADIUS := 92.0
-const HUD_RESERVED_HEIGHT_RATIO := 0.18
+const JOYSTICK_DEADZONE := 0.12
+const BUTTON_TOP_RATIO := 0.15
+const BUTTON_LEFT_RATIO := 0.77
+const BUTTON_SPLIT_FROM_RIGHT := 145.0
 
 var move_vector := Vector2.ZERO
 var _move_touch_id := -1
@@ -18,8 +21,15 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
-			if touch.position.y <= screen_size.y * HUD_RESERVED_HEIGHT_RATIO:
+			# Route HUD touches directly by touch index. This supports a button
+			# press while another finger continues moving or looking.
+			if touch.position.y <= screen_size.y * BUTTON_TOP_RATIO and touch.position.x >= screen_size.x * BUTTON_LEFT_RATIO:
+				if touch.position.x < screen_size.x - BUTTON_SPLIT_FROM_RIGHT:
+					_camera_toggle_requested = true
+				else:
+					_jump_requested = true
 				return
+
 			if touch.position.x <= screen_size.x * 0.46 and _move_touch_id == -1:
 				_move_touch_id = touch.index
 				_move_origin = touch.position
@@ -36,9 +46,29 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if drag.index == _move_touch_id:
-			move_vector = ((drag.position - _move_origin) / MOVE_RADIUS).limit_length(1.0)
+			var raw_vector := ((drag.position - _move_origin) / MOVE_RADIUS).limit_length(1.0)
+			var strength := raw_vector.length()
+			if strength <= JOYSTICK_DEADZONE:
+				move_vector = Vector2.ZERO
+			else:
+				var remapped_strength := (strength - JOYSTICK_DEADZONE) / (1.0 - JOYSTICK_DEADZONE)
+				move_vector = raw_vector.normalized() * remapped_strength
 		elif drag.index == _look_touch_id:
 			_look_delta += drag.relative
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_reset_touch_state()
+
+
+func _reset_touch_state() -> void:
+	_move_touch_id = -1
+	_look_touch_id = -1
+	move_vector = Vector2.ZERO
+	_look_delta = Vector2.ZERO
+	_jump_requested = false
+	_camera_toggle_requested = false
 
 
 func consume_look_delta() -> Vector2:
