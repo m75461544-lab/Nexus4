@@ -88,20 +88,20 @@ namespace NEXUS.Player
             if (inputSource == null || characterController == null)
                 return;
 
-            float dt = Time.deltaTime;
-            if (dt <= 0f)
-                return;
-            dt = NexusMath.SafeDeltaTime(dt);
-
-            // Read one-shot actions every frame so they cannot remain latched while dead.
+            // Consume edge-triggered actions before any pause/time-step early return.
+            // A tap made on the frame Unity pauses must not fire after resume.
             bool cameraTogglePressed = inputSource.ReadCameraTogglePressed();
             bool jumpPressed = inputSource.ReadJumpPressed();
+
+            float rawDeltaTime = Time.deltaTime;
+            if (rawDeltaTime <= 0f)
+                return;
+            float dt = NexusMath.SafeDeltaTime(rawDeltaTime);
+
             Vector2 moveInput = Vector2.ClampMagnitude(NexusMath.Sanitize(inputSource.ReadMove()), 1f);
 
             if (healthReadable != null && !healthReadable.IsAlive)
             {
-                // A dead character cannot move, turn, jump, or toggle camera.
-                // Gravity continues so an airborne character can settle naturally.
                 if (characterController.isGrounded && verticalVelocity < 0f)
                     verticalVelocity = -2f;
 
@@ -116,6 +116,9 @@ namespace NEXUS.Player
                 currentCameraMode = currentCameraMode == CameraMode.ThirdPerson
                     ? CameraMode.FirstPerson
                     : CameraMode.ThirdPerson;
+
+            if (movementReference == null && UnityEngine.Camera.main != null)
+                movementReference = UnityEngine.Camera.main.transform;
 
             Vector3 forward = movementReference != null ? movementReference.forward : transform.forward;
             Vector3 right = movementReference != null ? movementReference.right : transform.right;
