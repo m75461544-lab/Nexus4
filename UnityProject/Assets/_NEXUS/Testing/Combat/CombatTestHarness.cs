@@ -59,9 +59,26 @@ namespace NEXUS.Testing.Combat
             }
         }
 
+        private bool hasStarted;
+
         private void OnEnable()
         {
             BindHealthEvents();
+            statusDirty = true;
+
+            // On the initial enable, HealthComponent.Awake may not have run yet.
+            // Start performs the first state snapshot after every active Awake.
+            if (hasStarted)
+            {
+                SynchronizeHealthState();
+                RefreshStatus();
+            }
+        }
+
+        private void Start()
+        {
+            hasStarted = true;
+            SynchronizeHealthState();
             statusDirty = true;
             RefreshStatus();
         }
@@ -170,7 +187,6 @@ namespace NEXUS.Testing.Combat
 
         private void BindHealthEvents()
         {
-            playerWasAlive = playerHealth != null && playerHealth.IsAlive;
             if (playerHealth != null)
             {
                 playerHealth.HealthChanged += OnPlayerHealthChanged;
@@ -186,13 +202,27 @@ namespace NEXUS.Testing.Combat
                 if (entry == null || entry.health == null)
                     continue;
 
-                enemyWasAlive[i] = entry.health.IsAlive;
                 int entryIndex = i;
                 entry.healthChangedHandler = (current, maximum) =>
                     OnEnemyHealthChanged(entryIndex, current, maximum);
                 entry.depletedHandler = () => OnEnemyDepleted(entryIndex);
                 entry.health.HealthChanged += entry.healthChangedHandler;
                 entry.health.Depleted += entry.depletedHandler;
+            }
+        }
+
+        private void SynchronizeHealthState()
+        {
+            playerWasAlive = playerHealth != null && playerHealth.IsAlive;
+
+            if (enemies == null || enemyWasAlive == null)
+                return;
+
+            int count = Mathf.Min(enemies.Length, enemyWasAlive.Length);
+            for (int i = 0; i < count; i++)
+            {
+                EnemyEntry entry = enemies[i];
+                enemyWasAlive[i] = entry != null && entry.health != null && entry.health.IsAlive;
             }
         }
 
