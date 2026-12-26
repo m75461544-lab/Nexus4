@@ -1,0 +1,30 @@
+name: NEXUS Static Validation
+
+on:
+  push:
+    branches:
+      - main
+      - unity-android-foundation
+      - "nexus-*"
+  pull_request:
+    branches:
+      - unity-android-foundation
+      - "nexus-*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    name: Repository integrity checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run NEXUS static validation
+        run: python tools/validate_nexus.py
