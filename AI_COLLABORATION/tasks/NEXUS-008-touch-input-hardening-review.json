@@ -9,7 +9,7 @@
     "platform": "Android"
   },
   "base_branch": "unity-android-foundation",
-  "base_commit": "82af07337e10a4c2f7f60a9ed545dbfc79b5871e",
+  "base_commit": "73f460d7485e8a1d71ee6d3735ca471cf707a41a",
   "scope": [
     "ابتدا وجود commit پایه را در شاخه unity-android-foundation بررسی کن؛ اگر شاخه جلوتر رفته SHA واقعی HEAD را گزارش کن.",
     "فایل‌های MobileTouchInputSource.cs، NexusCameraController.cs، PlayerLocomotionController.cs، NexusMath.cs، IPlayerInputSource.cs و NEXUS.Input.asmdef را از آخرین نسخه GitHub بررسی کن.",
