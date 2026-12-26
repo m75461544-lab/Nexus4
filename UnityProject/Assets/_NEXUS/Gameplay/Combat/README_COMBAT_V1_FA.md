@@ -1,7 +1,7 @@
 # NEXUS Combat V1
 
 ## دامنه
-این نسخه یک پایه قابل‌بازی برای مبارزه نزدیک است، نه سیستم کامل انیمیشن/قفل هدف/کمبو. منطق حمله از Animator مستقل است و برای بازیکن و دشمن از `MeleeAttackController` مشترک استفاده می‌کند.
+این نسخه پایه مبارزه نزدیک است، نه سیستم کامل انیمیشن/قفل هدف/کمبو. منطق حمله از Animator مستقل است و برای بازیکن و دشمن از `MeleeAttackController` مشترک استفاده می‌کند.
 
 ## فایل‌ها
 - `NEXUS.Gameplay.Combat.asmdef`: وابستگی فقط به `NEXUS.Core`.
@@ -11,18 +11,21 @@
 
 ## راه‌اندازی در Unity
 1. مطمئن شوید بسته Unity UI قبلی پروژه نصب است و Input Handling مطابق README اصلی تنظیم شده است.
-2. از منوی Create > NEXUS > Combat > Melee Attack یک asset بسازید و Damage، Radius، Local Center، Target Layers و زمان‌بندی را تنظیم کنید.
-3. برای بازیکن، `MeleeAttackController` را روی ریشه بازیکن قرار دهید؛ Attack Definition را متصل کنید؛ در Combat Input Source همان `MobileTouchInputSource` را بدهید؛ اگر HealthComponent روی فرزند قرار دارد، به‌صورت یکتا پیدا می‌شود؛ اگر چند IHealthReadable وجود دارد، Owner Health را صریحاً تعیین کنید.
-4. یک UI Button برای حمله بسازید و رویداد OnClick آن را به `MobileTouchInputSource.PressAttack` متصل کنید. دکمه باید داخل Safe Area باشد و با دکمه‌های پرش/تغییر دوربین هم‌پوشانی نداشته باشد.
-5. برای هر دشمن، CharacterController، HealthComponent و MeleeAttackController اضافه کنید. همان Attack Definition یا یک نسخه متعادل‌شده مخصوص دشمن را بدهید. در EnemyBrain، Target، Target Health، Owner Health و Melee Attack را اگر HealthComponent روی فرزند است و یکتا نیست، Owner Health را صریحاً متصل کنید.
-6. در Target Layers فقط لایه‌های Hitboxهای قابل آسیب را انتخاب کنید. لایه بازیکن را در حمله بازیکن و لایه دشمن را در حمله دشمن بگذارید تا خودی‌زنی/ضربه به تیم هم‌گروه رخ ندهد.
-7. Colliderهای Hitbox می‌توانند چندگانه باشند؛ هدفی که چند Collider دارد در هر حمله فقط یک بار آسیب می‌بیند. Colliderهای هدف باید در والد یا همان شیء دارای کامپوننت پیاده‌ساز IDamageable باشند.
+2. از منوی Create > NEXUS > Combat > Melee Attack یک asset بسازید.
+3. در Attack Definition یک لایه اختصاصی مانند `DamageableHitbox` برای Hitboxهای قابل آسیب تعریف کنید. این لایه را در تنظیمات پروژه بسازید و فقط همان لایه‌ها را انتخاب کنید. مقدار Nothing عمداً هیچ هدفی را نمی‌زند. در صورت استفاده از لایه Override، تیک Use Target Layers Override را فعال کنید؛ حتی مقدار Nothing در Override نیز معتبر است.
+4. Damage، Radius، Local Center، Trigger Interaction و زمان‌بندی را تنظیم کنید. Cooldown مؤثر هیچ‌وقت از مجموع Windup + Active Duration + Recovery کمتر نخواهد بود.
+5. برای بازیکن، `MeleeAttackController` را روی ریشه بازیکن قرار دهید؛ Attack Definition و MobileTouchInputSource را متصل کنید. اگر بیش از یک IHealthReadable در Prefab وجود دارد، Owner Health را صریحاً تعیین کنید.
+6. برای دکمه حمله، رویداد Pointer Down را به `MobileTouchInputSource.PressAttack` متصل کنید تا ورودی در شروع لمس ثبت شود. اتصال Button OnClick نیز کار می‌کند اما در لحظه رها کردن لمس ثبت می‌شود. دکمه باید داخل Safe Area باشد و با کنترل‌های دیگر هم‌پوشانی نداشته باشد.
+7. برای هر دشمن، CharacterController، HealthComponent و MeleeAttackController اضافه کنید. در EnemyBrain، Target، Target Health و در صورت ابهام Owner Health را صریحاً متصل کنید.
+8. برای pooling، پس از جابه‌جایی دشمن و بازیابی سلامتی، `EnemyBrain.ResetForSpawn(position)` را فراخوانی کنید تا spawn point، حرکت و cooldown مبارزه بازنشانی شوند.
 
-## محدودیت‌ها و نکات
-- دکمه حمله در این نسخه edge-triggered و با OnClick است؛ نگه‌داشتن دکمه، کمبو یا حمله خودکار پیاده‌سازی نشده است.
-- تشخیص برخورد از OverlapSphereNonAlloc با بافر محدود انجام می‌شود. اگر تعداد برخوردها به ظرفیت برسد، هشدار داده می‌شود؛ ظرفیت یا LayerMask را متناسب تنظیم کنید.
-- Hit detection در هر فریم فاز Active اجرا می‌شود، اما HashSet شناسه ریشه مانع آسیب چندباره به یک هدف در همان Swing می‌شود.
-- دشمن در V1 حرکت مستقیم دارد؛ مانع‌یابی، NavMesh، انیمیشن، صدا، stagger، block، dodge و pooling پیشرفته خارج از دامنه‌اند.
-- وقتی دشمن یا هدف بمیرد، حمله لغو می‌شود. دشمن با ResetHealth دوباره فعال می‌شود؛ برای pooling باید GameObject را با ترتیب فعال/غیرفعال‌سازی مناسب مدیریت کنید.
-- برای Prefabهای چند Health، فیلدهای Owner Health و Target Health را صریحاً تنظیم کنید.
+## رفتار و محدودیت‌ها
+- هر گیرنده آسیب (`IDamageable`) در هر Swing فقط یک بار آسیب می‌بیند؛ شناسه از خود کامپوننت آسیب‌پذیر گرفته می‌شود، نه `transform.root`. بنابراین چند دشمن زیر یک والد مشترک، اهداف جدا باقی می‌مانند.
+- Colliderهای غیرفعال یا کامپوننت‌های غیرفعال در تشخیص آسیب نادیده گرفته می‌شوند.
+- تشخیص برخورد از OverlapSphereNonAlloc با بافر محدود انجام می‌شود. هنگام پرشدن بافر هشدار ثبت می‌شود؛ LayerMask را محدود و ظرفیت را متناسب تنظیم کنید.
+- دشمن هنگام بازگشت به نقطه شروع، تا ورود به شعاع خانه باقی می‌ماند؛ شروع دوباره تعقیب در مرز leash رخ نمی‌دهد.
+- حمله‌ای که آغاز شده، با عقب رفتن کوتاه هدف از attackRange قطع نمی‌شود؛ مرگ هدف یا خروج از محدوده leash همچنان آن را لغو می‌کند.
+- هدف دشمن باید Transform و IHealthReadable معتبر داشته باشد. نبود Target Health خطای پیکربندی است و دشمن عمداً حمله نمی‌کند.
+- `CancelAttack()` فقط حمله جاری را لغو می‌کند و cooldown را نگه می‌دارد. `ResetAttackState()` برای pooling و پاک‌کردن cooldown است.
+- دکمه حمله در V1 edge-triggered است؛ نگه‌داشتن دکمه، کمبو، انیمیشن، صدا، stagger، block و dodge خارج از دامنه‌اند.
 - تست Unity Compile، PlayMode، Android touch و IL2CPP تا زمان اجرای پروژه در Unity Editor برابر NOT_RUN است.

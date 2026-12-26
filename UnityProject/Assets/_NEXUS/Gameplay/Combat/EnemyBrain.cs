@@ -10,6 +10,8 @@ namespace NEXUS.Gameplay.Combat
     public sealed class EnemyBrain : MonoBehaviour
     {
         private enum BrainState { Idle, Chase, Attack, Dead }
+        private static readonly string[] StateNames = { "Idle", "Chase", "Attack", "Dead" };
+        private const float HomeArrivalRadiusSqr = 0.25f;
 
         [Header("Target")]
         [SerializeField] private Transform target;
@@ -23,6 +25,7 @@ namespace NEXUS.Gameplay.Combat
         [SerializeField, Min(0.1f)] private float leashRange = 20f;
         [SerializeField, Min(0f)] private float moveSpeed = 2.8f;
         [SerializeField, Min(0f)] private float turnSharpness = 10f;
+        [SerializeField] private float gravity = -20f;
 
         private CharacterController characterController;
         private IHealthReadable targetHealth;
@@ -30,9 +33,10 @@ namespace NEXUS.Gameplay.Combat
         private BrainState state;
         private Vector3 spawnPosition;
         private float verticalVelocity;
-        [SerializeField] private float gravity = -20f;
+        private bool returningHome;
 
-        public string CurrentState => state.ToString();
+        // Returns cached string references, avoiding state.ToString() allocations.
+        public string CurrentState => StateNames[(int)state];
 
         private void Awake()
         {
@@ -41,6 +45,7 @@ namespace NEXUS.Gameplay.Combat
 
             if (targetHealthComponent != null)
                 targetHealth = targetHealthComponent as IHealthReadable;
+
             if (ownerHealthComponent != null)
                 ownerHealth = ownerHealthComponent as IHealthReadable;
             else
@@ -71,16 +76,18 @@ namespace NEXUS.Gameplay.Combat
             if (meleeAttack == null)
                 meleeAttack = GetComponent<MeleeAttackController>();
 
+            if (target == null)
+                Debug.LogError("NEXUS Enemy: Assign a target Transform.", this);
             if (targetHealthComponent != null && targetHealth == null)
                 Debug.LogError("NEXUS Enemy: Target health must implement IHealthReadable.", this);
+            if (target != null && targetHealth == null)
+                Debug.LogError("NEXUS Enemy: Target Health is required; assign its IHealthReadable component.", this);
             if (ownerHealthComponent != null && ownerHealth == null)
-                Debug.LogError("NEXUS Enemy: Owner health must implement IHealthReadable.", this);
+                Debug.LogError("NEXUS Enemy: Owner health component must implement IHealthReadable.", this);
             if (meleeAttack == null)
                 Debug.LogError("NEXUS Enemy: Add a MeleeAttackController.", this);
             if (ownerHealth == null)
                 Debug.LogWarning("NEXUS Enemy: Owner health is not assigned; Dead state cannot be detected.", this);
-            if (targetHealth == null)
-                Debug.LogWarning("NEXUS Enemy: Assign Target Health to prevent chasing a dead target.", this);
         }
 
         private void Update()
@@ -96,13 +103,18 @@ namespace NEXUS.Gameplay.Combat
                 return;
             }
 
-            // ResetHealth revives a pooled enemy. Re-enable its movement controller.
+            // HealthComponent.ResetHealth can revive a pooled enemy. Treat its
+            // current transform as the new spawn point and clear stale combat state.
             if (state == BrainState.Dead)
             {
+                spawnPosition = transform.position;
+                returningHome = false;
+                verticalVelocity = 0f;
                 state = BrainState.Idle;
                 if (characterController != null)
                     characterController.enabled = true;
-                verticalVelocity = 0f;
+                if (meleeAttack != null)
+                    meleeAttack.ResetAttackState();
             }
 
             if (target == null || targetHealth == null || !targetHealth.IsAlive)
@@ -119,20 +131,35 @@ namespace NEXUS.Gameplay.Combat
             float distance = flatToTarget.magnitude;
             Vector3 fromSpawn = Vector3.ProjectOnPlane(transform.position - spawnPosition, Vector3.up);
 
-            // Leash is measured from the spawn point. If the target is too far away,
-            // or this enemy has wandered outside its leash, return to its start area.
-            if (distance > leashRange || fromSpawn.magnitude > leashRange)
+            // Once returning, remain in that mode until safely inside the home radius.
+            if (returningHome)
             {
-                if (meleeAttack != null)
-                    meleeAttack.CancelAttack();
-                state = BrainState.Idle;
-                Vector3 homeDirection = Vector3.ProjectOnPlane(spawnPosition - transform.position, Vector3.up);
-                MoveWithGravity(homeDirection.sqrMagnitude > 0.01f ? homeDirection.normalized : Vector3.zero, dt);
+                if (fromSpawn.sqrMagnitude <= HomeArrivalRadiusSqr)
+                    returningHome = false;
+                else
+                {
+                    ReturnHome(fromSpawn, dt);
+                    return;
+                }
+            }
+
+            if (distance > leashRange || fromSpawn.magnitude > leashRange ||
+                distance > detectionRange)
+            {
+                returningHome = fromSpawn.sqrMagnitude > HomeArrivalRadiusSqr;
+                if (returningHome)
+                    ReturnHome(fromSpawn, dt);
+                else
+                    MoveWithGravity(Vector3.zero, dt);
                 return;
             }
 
-            if (distance > detectionRange && state == BrainState.Idle)
+            // Once a swing has begun, target movement outside attackRange does not
+            // interrupt Windup/Active/Recovery. Leash/death checks above still cancel it.
+            if (meleeAttack != null && meleeAttack.IsBusy)
             {
+                state = BrainState.Attack;
+                FaceTarget(flatToTarget, dt);
                 MoveWithGravity(Vector3.zero, dt);
                 return;
             }
@@ -142,17 +169,9 @@ namespace NEXUS.Gameplay.Combat
                 state = BrainState.Chase;
                 if (meleeAttack != null)
                     meleeAttack.CancelAttack();
-                Vector3 direction = flatToTarget.normalized;
                 FaceTarget(flatToTarget, dt);
-                MoveWithGravity(direction, dt);
-                return;
-            }
-
-            if (meleeAttack != null && meleeAttack.IsBusy)
-            {
-                state = BrainState.Attack;
-                FaceTarget(flatToTarget, dt);
-                MoveWithGravity(Vector3.zero, dt);
+                MoveWithGravity(flatToTarget.sqrMagnitude > 0.0001f
+                    ? flatToTarget.normalized : Vector3.zero, dt);
                 return;
             }
 
@@ -166,6 +185,33 @@ namespace NEXUS.Gameplay.Combat
                 state = BrainState.Chase;
             }
             MoveWithGravity(Vector3.zero, dt);
+        }
+
+        /// <summary>Explicit pooling hook. Call after moving/repositioning and restoring health.</summary>
+        public void ResetForSpawn(Vector3 newSpawnPosition)
+        {
+            spawnPosition = newSpawnPosition;
+            transform.position = newSpawnPosition;
+            returningHome = false;
+            verticalVelocity = 0f;
+            state = ownerHealth == null || ownerHealth.IsAlive ? BrainState.Idle : BrainState.Dead;
+
+            if (characterController != null)
+                characterController.enabled = state != BrainState.Dead;
+            if (meleeAttack != null)
+                meleeAttack.ResetAttackState();
+        }
+
+        private void ReturnHome(Vector3 fromSpawn, float dt)
+        {
+            if (meleeAttack != null)
+                meleeAttack.CancelAttack();
+
+            Vector3 homeDirection = Vector3.ProjectOnPlane(spawnPosition - transform.position, Vector3.up);
+            FaceTarget(homeDirection, dt);
+            state = BrainState.Idle;
+            MoveWithGravity(homeDirection.sqrMagnitude > 0.0001f
+                ? homeDirection.normalized : Vector3.zero, dt);
         }
 
         private void FaceTarget(Vector3 flatDirection, float dt)
@@ -191,8 +237,9 @@ namespace NEXUS.Gameplay.Combat
         private void EnterDead()
         {
             state = BrainState.Dead;
+            returningHome = false;
             if (meleeAttack != null)
-                meleeAttack.CancelAttack();
+                meleeAttack.ResetAttackState();
             if (characterController != null)
                 characterController.enabled = false;
         }

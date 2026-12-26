@@ -13,8 +13,9 @@ namespace NEXUS.Gameplay.Combat
 
         [Header("Attack")]
         [SerializeField] private MeleeAttackDefinition attackDefinition;
-        [SerializeField] private LayerMask targetLayersOverride = 0;
-        [SerializeField, Min(1)] private int hitBufferCapacity = 16;
+        [SerializeField] private bool useTargetLayersOverride;
+        [SerializeField] private LayerMask targetLayersOverride;
+        [SerializeField, Min(1)] private int hitBufferCapacity = 32;
         [Header("Optional Player Input")]
         [SerializeField] private MonoBehaviour combatInputSourceComponent;
         [Header("Owner Health")]
@@ -26,9 +27,12 @@ namespace NEXUS.Gameplay.Combat
         private float phaseTimer;
         private float cooldownTimer;
         private Collider[] overlapBuffer;
-        private readonly HashSet<int> hitTargetIds = new HashSet<int>(16);
+        // A damageable component is the character identity. transform.root is not:
+        // unrelated actors may share a scene/container parent.
+        private readonly HashSet<int> hitTargetIds = new HashSet<int>(32);
         private readonly List<MonoBehaviour> componentBuffer = new List<MonoBehaviour>(8);
         private bool warnedFullBuffer;
+        private bool warnedEmptyMask;
 
         public bool IsBusy => phase != AttackPhase.Ready;
         public bool IsReady => phase == AttackPhase.Ready && cooldownTimer <= 0f;
@@ -37,6 +41,7 @@ namespace NEXUS.Gameplay.Combat
         {
             if (combatInputSourceComponent != null)
                 combatInput = combatInputSourceComponent as ICombatInputSource;
+
             if (ownerHealthComponent != null)
                 ownerHealth = ownerHealthComponent as IHealthReadable;
             else
@@ -74,12 +79,13 @@ namespace NEXUS.Gameplay.Combat
                 Debug.LogError("NEXUS Combat: Owner health component must implement IHealthReadable.", this);
             if (ownerHealth == null)
                 Debug.LogWarning("NEXUS Combat: Owner health is not assigned; death will not automatically cancel this attack.", this);
+            if (attackDefinition != null && attackDefinition.TargetLayers.value == 0 && !useTargetLayersOverride)
+                Debug.LogWarning("NEXUS Combat: Target Layers is Nothing. Configure a dedicated hitbox layer on the attack definition.", this);
         }
 
         private void Update()
         {
-            // Always consume edge input, including while paused or dead, so it cannot
-            // remain queued and trigger unexpectedly after resume/revival.
+            // Consume edge input even while paused/dead so it cannot fire after resume.
             bool attackPressed = combatInput != null && combatInput.ReadAttackPressed();
 
             float rawDeltaTime = Time.deltaTime;
@@ -109,7 +115,6 @@ namespace NEXUS.Gameplay.Combat
                         phaseTimer = attackDefinition.ActiveDuration;
                         hitTargetIds.Clear();
                         warnedFullBuffer = false;
-                        ApplyActiveHit();
                     }
                     break;
 
@@ -152,19 +157,28 @@ namespace NEXUS.Gameplay.Combat
             }
             else
             {
+                // Active hit is processed once by Update's Active phase, never here
+                // and again in the same frame.
                 phase = AttackPhase.Active;
                 phaseTimer = attackDefinition.ActiveDuration;
-                ApplyActiveHit();
             }
             return true;
         }
 
-        /// <summary>Immediately cancels every phase and clears per-attack hit history.</summary>
+        /// <summary>Cancels the current swing but preserves its cooldown.</summary>
         public void CancelAttack()
         {
             phase = AttackPhase.Ready;
             phaseTimer = 0f;
             hitTargetIds.Clear();
+        }
+
+        /// <summary>Clears attack and cooldown state for pooling/reuse.</summary>
+        public void ResetAttackState()
+        {
+            CancelAttack();
+            cooldownTimer = 0f;
+            warnedFullBuffer = false;
         }
 
         private void ApplyActiveHit()
@@ -177,21 +191,22 @@ namespace NEXUS.Gameplay.Combat
                 return;
             }
 
-            Vector3 center = transform.TransformPoint(attackDefinition.LocalCenter);
-            LayerMask mask = targetLayersOverride.value == 0
-                ? attackDefinition.TargetLayers
-                : targetLayersOverride;
+            LayerMask mask = useTargetLayersOverride
+                ? targetLayersOverride
+                : attackDefinition.TargetLayers;
+            if (mask.value == 0)
+                return;
 
+            Vector3 center = transform.TransformPoint(attackDefinition.LocalCenter);
             int count = Physics.OverlapSphereNonAlloc(center, attackDefinition.Radius,
-                overlapBuffer, mask, QueryTriggerInteraction.Collide);
+                overlapBuffer, mask, attackDefinition.TriggerInteraction);
 
             if (count >= overlapBuffer.Length && !warnedFullBuffer)
             {
                 warnedFullBuffer = true;
-                Debug.LogWarning("NEXUS Combat: Hit buffer is full. Increase Hit Buffer Capacity or narrow Target Layers.", this);
+                Debug.LogWarning("NEXUS Combat: Hit buffer may be saturated. Increase Hit Buffer Capacity or narrow Target Layers.", this);
             }
 
-            Transform ownerRoot = transform.root;
             for (int i = 0; i < count; i++)
             {
                 Collider hitCollider = overlapBuffer[i];
@@ -204,14 +219,18 @@ namespace NEXUS.Gameplay.Combat
                 for (int componentIndex = 0; componentIndex < componentBuffer.Count; componentIndex++)
                 {
                     MonoBehaviour candidate = componentBuffer[componentIndex];
-                    if (!(candidate is IDamageable damageable))
+                    if (candidate == null || !candidate.isActiveAndEnabled ||
+                        !(candidate is IDamageable damageable))
                         continue;
 
-                    Transform targetRoot = candidate.transform.root;
-                    if (targetRoot == ownerRoot)
+                    // Ignore this attacker's own damageable component/hierarchy.
+                    if (candidate == ownerHealthComponent ||
+                        candidate.gameObject == gameObject ||
+                        candidate.transform.IsChildOf(transform))
                         break;
 
-                    int targetId = targetRoot.GetInstanceID();
+                    // Deduplicate by the actual damage receiver, not its scene root.
+                    int targetId = candidate.GetInstanceID();
                     if (hitTargetIds.Add(targetId))
                         damageable.ApplyDamage(attackDefinition.Damage);
                     break;
@@ -224,7 +243,9 @@ namespace NEXUS.Gameplay.Combat
 
         private void OnDisable()
         {
-            CancelAttack();
+            if (combatInput != null)
+                combatInput.ReadAttackPressed();
+            ResetAttackState();
         }
 
         private void OnValidate()
