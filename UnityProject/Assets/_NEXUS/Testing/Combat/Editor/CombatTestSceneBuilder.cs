@@ -9,7 +9,6 @@ using UnityEditor;
 using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -328,7 +327,7 @@ namespace NEXUS.Testing.Combat.Editor
             panelRect.anchorMax = new Vector2(0f, 1f);
             panelRect.pivot = new Vector2(0f, 1f);
             panelRect.anchoredPosition = new Vector2(20f, -20f);
-            panelRect.sizeDelta = new Vector2(440f, 650f);
+            panelRect.sizeDelta = new Vector2(440f, 700f);
             panel.GetComponent<Image>().color = new Color(0.025f, 0.035f, 0.055f, 0.82f);
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -355,13 +354,8 @@ namespace NEXUS.Testing.Combat.Editor
             UnityEventTools.AddPersistentListener(resetButton.onClick, harness.ResetSelectedEnemy);
             UnityEventTools.AddPersistentListener(pauseButton.onClick, harness.TogglePause);
 
-            EventTrigger trigger = attackButton.gameObject.AddComponent<EventTrigger>();
-            EventTrigger.Entry pointerDown = new EventTrigger.Entry
-            {
-                eventID = EventTriggerType.PointerDown
-            };
-            UnityEventTools.AddPersistentListener(pointerDown.callback, playerInput.PressAttack);
-            trigger.triggers.Add(pointerDown);
+            CombatAttackPointerRelay attackRelay = attackButton.gameObject.AddComponent<CombatAttackPointerRelay>();
+            SetObject(attackRelay, "inputSource", playerInput);
         }
 
         private static void SetEnemyEntries(
