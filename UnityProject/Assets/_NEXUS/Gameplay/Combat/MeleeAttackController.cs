@@ -199,7 +199,7 @@ namespace NEXUS.Gameplay.Combat
                     continue;
 
                 componentBuffer.Clear();
-                hitCollider.GetComponentsInParent(true, componentBuffer);
+                hitCollider.GetComponentsInParent<MonoBehaviour>(true, componentBuffer);
 
                 for (int componentIndex = 0; componentIndex < componentBuffer.Count; componentIndex++)
                 {
