@@ -27,12 +27,12 @@ namespace NEXUS.Gameplay.Health
 
         public float CurrentHealth => currentHealth;
         public float MaxHealth => maxHealth;
-        public float HealthFraction => maxHealth > 0f ? currentHealth / maxHealth : 0f;
+        public float HealthFraction => maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
         public bool IsAlive => currentHealth > 0f;
 
         private void Awake()
         {
-            maxHealth = Mathf.Max(1f, maxHealth);
+            SanitizeConfiguration();
             currentHealth = Mathf.Clamp(startingHealth, 0f, maxHealth);
             depletedEventRaised = currentHealth <= 0f;
             onHealthChanged?.Invoke(currentHealth, maxHealth);
@@ -87,10 +87,17 @@ namespace NEXUS.Gameplay.Health
                 onDepleted?.Invoke();
         }
 
+        private void SanitizeConfiguration()
+        {
+            maxHealth = NexusMath.IsFinite(maxHealth) ? Mathf.Max(1f, maxHealth) : 100f;
+            startingHealth = NexusMath.IsFinite(startingHealth)
+                ? Mathf.Clamp(startingHealth, 0f, maxHealth)
+                : maxHealth;
+        }
+
         private void OnValidate()
         {
-            maxHealth = Mathf.Max(1f, maxHealth);
-            startingHealth = Mathf.Clamp(startingHealth, 0f, maxHealth);
+            SanitizeConfiguration();
         }
     }
 }
