@@ -40,7 +40,7 @@ camera_toggle={
 }
 attack={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":70)]
+"events": [Object(InputEventKey,"physical_keycode":71)]
 }
 fire={
 "deadzone": 0.2,
