@@ -1,0 +1,47 @@
+{
+  "task_id": "NEXUS-001",
+  "title": "بازبینی مستقل قراردادها و هسته اولیه NEXUS.Core",
+  "status": "READY_FOR_REVIEW",
+  "owner": "EXTERNAL_REVIEWER",
+  "target": {
+    "engine": "Unity 6.3 LTS",
+    "language": "C#",
+    "platform": "Android"
+  },
+  "base_branch": "unity-android-foundation",
+  "scope": [
+    "بررسی قراردادهای C# در UnityProject/Assets/_NEXUS/Core",
+    "بررسی NEXUS.Core.asmdef از نظر سازگاری و نام‌گذاری",
+    "بررسی null-safety، نام‌گذاری، وابستگی‌ها و قابلیت توسعه قراردادها",
+    "شناسایی ریسک‌های سازگاری با Unity 6.3 LTS و Android"
+  ],
+  "out_of_scope": [
+    "ساخت وب‌اپلیکیشن یا کد React/TypeScript",
+    "تغییر فایل‌ها یا commit مستقیم در GitHub",
+    "ادعای اجرای Unity Editor یا ساخت APK"
+  ],
+  "deliverables": [
+    "گزارش بازبینی با شدت و مسیر فایل",
+    "پیشنهاد اصلاح با دلیل",
+    "unified diff محدود، فقط در صورت نیاز",
+    "فهرست تست‌های اجراشده و اجرا‌نشده"
+  ],
+  "acceptance_criteria": [
+    "تمام یافته‌ها به مسیر و نماد/بخش مشخص ارجاع دهند",
+    "هر پیشنهاد با قراردادهای موجود سازگار باشد یا اثر تغییر را توضیح دهد",
+    "هیچ تست اجرا‌نشده PASS گزارش نشود",
+    "هیچ secret یا تغییر خارج از محدوده پیشنهاد نشود"
+  ],
+  "tests": [
+    {
+      "name": "بازبینی ایستا فایل‌های ارائه‌شده",
+      "status": "NOT_RUN",
+      "evidence": "باید توسط بازبین اجرا شود؛ Unity Editor در این گردش کار در دسترس نیست."
+    }
+  ],
+  "security_notes": [
+    "فقط فایل‌های عمومی و غیرمحرمانه ارائه شوند.",
+    "هیچ کلید API یا توکن GitHub در prompt یا خروجی قرار نگیرد.",
+    "خروجی بازبین قبل از اعمال توسط ChatGPT بررسی شود."
+  ]
+}
