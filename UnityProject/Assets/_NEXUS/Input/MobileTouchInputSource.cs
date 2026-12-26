@@ -13,7 +13,7 @@ namespace NEXUS.Input
     /// camera owns sensitivity.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class MobileTouchInputSource : MonoBehaviour, IPlayerInputSource
+    public sealed class MobileTouchInputSource : MonoBehaviour, IPlayerInputSource, ICombatInputSource
     {
         [Header("Movement")]
         [SerializeField, Min(40f)] private float movementRadiusDp = 120f;
@@ -29,6 +29,7 @@ namespace NEXUS.Input
         private bool jumpPressed;
         private bool jumpHeld;
         private bool cameraTogglePressed;
+        private bool attackPressed;
 
         private EventSystem pointerEventSystem;
         private PointerEventData pointerEventData;
@@ -36,8 +37,6 @@ namespace NEXUS.Input
 
         private void Update()
         {
-            // Gameplay input must not be accumulated while a pause menu is active.
-            // A held touch during pause must begin again after resume.
             if (Time.timeScale <= 0f || !Application.isFocused)
             {
                 ClearAllInputState();
@@ -48,9 +47,7 @@ namespace NEXUS.Input
             float safeMidpointX = safeArea.xMin + safeArea.width * 0.5f;
             float dpiScale = GetDpiScale();
             float requestedRadiusPixels = movementRadiusDp * dpiScale;
-            // Keep the full joystick travel reachable throughout the left safe-area half.
-            float movementRadiusPixels = Mathf.Max(
-                40f,
+            float movementRadiusPixels = Mathf.Max(40f,
                 Mathf.Min(requestedRadiusPixels, safeArea.width * 0.2f));
 
             bool moveFingerSeen = false;
@@ -97,8 +94,7 @@ namespace NEXUS.Input
                     {
                         float y = invertLookY ? touch.deltaPosition.y : -touch.deltaPosition.y;
                         Vector2 dpiNormalizedDelta = new Vector2(
-                            touch.deltaPosition.x / dpiScale,
-                            y / dpiScale);
+                            touch.deltaPosition.x / dpiScale, y / dpiScale);
                         lookDelta += NexusMath.Sanitize(dpiNormalizedDelta);
                     }
                     else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
@@ -108,7 +104,6 @@ namespace NEXUS.Input
                 }
             }
 
-            // Recover if Android/system UI drops a touch without a final Ended/Cancelled phase.
             if (moveFingerId != -1 && !moveFingerSeen)
             {
                 moveFingerId = -1;
@@ -125,10 +120,6 @@ namespace NEXUS.Input
             return Screen.dpi > 0f ? Mathf.Clamp(Screen.dpi / 160f, 0.75f, 3f) : 1f;
         }
 
-        /// <summary>
-        /// Raycast the current touch position directly. Unlike the cached pointer-over
-        /// query, this does not depend on EventSystem update order in the same frame.
-        /// </summary>
         private bool IsPointerOverUi(Vector2 position, int fingerId)
         {
             EventSystem current = EventSystem.current;
@@ -178,6 +169,13 @@ namespace NEXUS.Input
             return value;
         }
 
+        public bool ReadAttackPressed()
+        {
+            bool value = attackPressed;
+            attackPressed = false;
+            return value;
+        }
+
         public Vector2 ConsumeLookDelta()
         {
             Vector2 value = NexusMath.Sanitize(lookDelta);
@@ -188,24 +186,27 @@ namespace NEXUS.Input
         /// <summary>LookDelta is DPI-normalized pixel delta per frame, not angular velocity.</summary>
         public Vector2 ReadLookRate() => Vector2.zero;
 
-        /// <summary>Connect to a UI Button Pointer Down event.</summary>
         public void PressJump()
         {
             if (!CanAcceptGameplayInput())
                 return;
-
             jumpHeld = true;
             jumpPressed = true;
         }
 
-        /// <summary>Connect to a UI Button Pointer Up event.</summary>
         public void ReleaseJump() => jumpHeld = false;
 
-        /// <summary>Connect to a UI Button OnClick event.</summary>
         public void PressCameraToggle()
         {
             if (CanAcceptGameplayInput())
                 cameraTogglePressed = true;
+        }
+
+        /// <summary>Connect to the mobile attack UI Button OnClick event.</summary>
+        public void PressAttack()
+        {
+            if (CanAcceptGameplayInput())
+                attackPressed = true;
         }
 
         private bool CanAcceptGameplayInput()
@@ -213,10 +214,7 @@ namespace NEXUS.Input
             return isActiveAndEnabled && Application.isFocused && Time.timeScale > 0f;
         }
 
-        private void OnDisable()
-        {
-            ClearAllInputState();
-        }
+        private void OnDisable() => ClearAllInputState();
 
         private void OnApplicationPause(bool paused)
         {
@@ -240,6 +238,7 @@ namespace NEXUS.Input
             jumpPressed = false;
             jumpHeld = false;
             cameraTogglePressed = false;
+            attackPressed = false;
             uiRaycastResults.Clear();
         }
     }

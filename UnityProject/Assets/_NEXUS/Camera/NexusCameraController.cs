@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace NEXUS.Camera
 {
-    /// <summary>Orbit camera with third-person collision and close first-person mode.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UnityEngine.Camera))]
     public sealed class NexusCameraController : MonoBehaviour
@@ -42,15 +41,26 @@ namespace NEXUS.Camera
                 healthReadable = healthReadableComponent as IHealthReadable;
             else if (cameraContextComponent != null)
             {
-                MonoBehaviour[] components = cameraContextComponent.GetComponents<MonoBehaviour>();
+                MonoBehaviour[] components = cameraContextComponent.GetComponentsInChildren<MonoBehaviour>(true);
+                MonoBehaviour firstHealthComponent = null;
+                int healthComponentCount = 0;
                 for (int i = 0; i < components.Length; i++)
                 {
-                    if (components[i] is IHealthReadable readable)
-                    {
-                        healthReadableComponent = components[i];
-                        healthReadable = readable;
-                        break;
-                    }
+                    if (!(components[i] is IHealthReadable))
+                        continue;
+                    healthComponentCount++;
+                    if (firstHealthComponent == null)
+                        firstHealthComponent = components[i];
+                }
+
+                if (healthComponentCount == 1)
+                {
+                    healthReadableComponent = firstHealthComponent;
+                    healthReadable = firstHealthComponent as IHealthReadable;
+                }
+                else if (healthComponentCount > 1)
+                {
+                    Debug.LogError("NEXUS Camera: Multiple IHealthReadable components found. Assign player health explicitly.", this);
                 }
             }
 
@@ -69,10 +79,8 @@ namespace NEXUS.Camera
             if (cameraContext == null || cameraContext.CameraTarget == null)
                 return;
 
-            // Always consume the delta so it cannot accumulate during pause.
             Vector2 look = inputSource != null
-                ? NexusMath.Sanitize(inputSource.ConsumeLookDelta())
-                : Vector2.zero;
+                ? NexusMath.Sanitize(inputSource.ConsumeLookDelta()) : Vector2.zero;
 
             float rawDeltaTime = Time.deltaTime;
             if (rawDeltaTime <= 0f)

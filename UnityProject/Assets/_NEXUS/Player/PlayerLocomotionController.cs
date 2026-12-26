@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace NEXUS.Player
 {
-    /// <summary>First NEXUS locomotion slice. Requires CharacterController and an IPlayerInputSource.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerLocomotionController : MonoBehaviour, ILocomotionReadable, ICameraContext
@@ -60,23 +59,35 @@ namespace NEXUS.Player
                 healthReadable = healthReadableComponent as IHealthReadable;
             else
             {
-                // Health may live on a child hitbox in a composed player prefab.
                 MonoBehaviour[] components = GetComponentsInChildren<MonoBehaviour>(true);
+                MonoBehaviour firstHealthComponent = null;
+                int healthComponentCount = 0;
                 for (int i = 0; i < components.Length; i++)
                 {
-                    if (components[i] is IHealthReadable readable)
-                    {
-                        healthReadableComponent = components[i];
-                        healthReadable = readable;
-                        break;
-                    }
+                    if (!(components[i] is IHealthReadable))
+                        continue;
+                    healthComponentCount++;
+                    if (firstHealthComponent == null)
+                        firstHealthComponent = components[i];
+                }
+
+                if (healthComponentCount == 1)
+                {
+                    healthReadableComponent = firstHealthComponent;
+                    healthReadable = firstHealthComponent as IHealthReadable;
+                }
+                else if (healthComponentCount > 1)
+                {
+                    Debug.LogError("NEXUS: Multiple IHealthReadable components found. Assign the player's health explicitly.", this);
                 }
             }
 
             if (inputSource == null)
                 Debug.LogError("NEXUS: Assign a component implementing IPlayerInputSource.", this);
-            if (healthReadable == null)
-                Debug.LogWarning("NEXUS: No IHealthReadable was found. Player death lockout will be inactive.", this);
+            if (healthReadableComponent != null && healthReadable == null)
+                Debug.LogError("NEXUS: Assigned health component must implement IHealthReadable.", this);
+            if (healthReadable == null && healthReadableComponent == null)
+                Debug.LogWarning("NEXUS: No unambiguous IHealthReadable was found. Player death lockout will be inactive.", this);
 
             if (movementReference == null && UnityEngine.Camera.main != null)
                 movementReference = UnityEngine.Camera.main.transform;
@@ -89,7 +100,6 @@ namespace NEXUS.Player
             if (inputSource == null || characterController == null)
                 return;
 
-            // Consume edge-triggered actions before any pause/time-step early return.
             bool cameraTogglePressed = inputSource.ReadCameraTogglePressed();
             bool jumpPressed = inputSource.ReadJumpPressed();
 
@@ -104,7 +114,6 @@ namespace NEXUS.Player
             {
                 if (characterController.isGrounded && verticalVelocity < 0f)
                     verticalVelocity = -2f;
-
                 verticalVelocity += gravity * dt;
                 characterController.Move(Vector3.up * (verticalVelocity * dt));
                 worldVelocity = characterController.velocity;
@@ -114,8 +123,7 @@ namespace NEXUS.Player
 
             if (cameraTogglePressed)
                 currentCameraMode = currentCameraMode == CameraMode.ThirdPerson
-                    ? CameraMode.FirstPerson
-                    : CameraMode.ThirdPerson;
+                    ? CameraMode.FirstPerson : CameraMode.ThirdPerson;
 
             if (movementReference == null && UnityEngine.Camera.main != null)
                 movementReference = UnityEngine.Camera.main.transform;
@@ -129,8 +137,8 @@ namespace NEXUS.Player
             if (direction.sqrMagnitude > 0.0001f)
             {
                 Quaternion target = Quaternion.LookRotation(direction, Vector3.up);
-                transform.rotation = Quaternion.Slerp(
-                    transform.rotation, target, NexusMath.ExpDampFactor(rotationSharpness, dt));
+                transform.rotation = Quaternion.Slerp(transform.rotation, target,
+                    NexusMath.ExpDampFactor(rotationSharpness, dt));
             }
 
             if (characterController.isGrounded && verticalVelocity < 0f)

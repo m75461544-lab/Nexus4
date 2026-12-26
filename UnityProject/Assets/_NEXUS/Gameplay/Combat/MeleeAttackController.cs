@@ -1,0 +1,219 @@
+using System.Collections.Generic;
+using NEXUS.Core;
+using NEXUS.Core.Contracts;
+using UnityEngine;
+
+namespace NEXUS.Gameplay.Combat
+{
+    /// <summary>Reusable melee state machine and non-allocating overlap hit detection.</summary>
+    [DisallowMultipleComponent]
+    public sealed class MeleeAttackController : MonoBehaviour
+    {
+        private enum AttackPhase { Ready, Windup, Active, Recovery }
+
+        [Header("Attack")]
+        [SerializeField] private MeleeAttackDefinition attackDefinition;
+        [SerializeField] private LayerMask targetLayersOverride = 0;
+        [SerializeField, Min(1)] private int hitBufferCapacity = 16;
+        [Header("Optional Player Input")]
+        [SerializeField] private MonoBehaviour combatInputSourceComponent;
+        [Header("Owner Health")]
+        [SerializeField] private MonoBehaviour ownerHealthComponent;
+
+        private ICombatInputSource combatInput;
+        private IHealthReadable ownerHealth;
+        private AttackPhase phase;
+        private float phaseTimer;
+        private float cooldownTimer;
+        private Collider[] overlapBuffer;
+        private readonly HashSet<int> hitTargetIds = new HashSet<int>();
+        private readonly List<MonoBehaviour> componentBuffer = new List<MonoBehaviour>(8);
+        private bool warnedFullBuffer;
+
+        public bool IsBusy => phase != AttackPhase.Ready;
+        public bool IsReady => phase == AttackPhase.Ready && cooldownTimer <= 0f;
+
+        private void Awake()
+        {
+            if (combatInputSourceComponent != null)
+                combatInput = combatInputSourceComponent as ICombatInputSource;
+            if (ownerHealthComponent != null)
+                ownerHealth = ownerHealthComponent as IHealthReadable;
+            else
+                ownerHealth = GetComponent<IHealthReadable>();
+
+            overlapBuffer = new Collider[Mathf.Clamp(hitBufferCapacity, 1, 64)];
+
+            if (attackDefinition == null)
+                Debug.LogError("NEXUS Combat: Assign a MeleeAttackDefinition.", this);
+            if (combatInputSourceComponent != null && combatInput == null)
+                Debug.LogError("NEXUS Combat: Input component must implement ICombatInputSource.", this);
+            if (ownerHealthComponent != null && ownerHealth == null)
+                Debug.LogError("NEXUS Combat: Owner health component must implement IHealthReadable.", this);
+        }
+
+        private void Update()
+        {
+            // Always consume edge input, including while paused or dead, so it cannot
+            // remain queued and trigger unexpectedly after resume/revival.
+            bool attackPressed = combatInput != null && combatInput.ReadAttackPressed();
+
+            float rawDeltaTime = Time.deltaTime;
+            if (rawDeltaTime <= 0f)
+                return;
+
+            float dt = NexusMath.SafeDeltaTime(rawDeltaTime);
+            if (ownerHealth != null && !ownerHealth.IsAlive)
+            {
+                CancelAttack();
+                cooldownTimer = 0f;
+                return;
+            }
+
+            cooldownTimer = Mathf.Max(0f, cooldownTimer - dt);
+
+            if (phase == AttackPhase.Ready && attackPressed)
+                TryStartAttack();
+
+            switch (phase)
+            {
+                case AttackPhase.Windup:
+                    phaseTimer -= dt;
+                    if (phaseTimer <= 0f)
+                    {
+                        phase = AttackPhase.Active;
+                        phaseTimer = attackDefinition.ActiveDuration;
+                        hitTargetIds.Clear();
+                        warnedFullBuffer = false;
+                        ApplyActiveHit();
+                    }
+                    break;
+
+                case AttackPhase.Active:
+                    ApplyActiveHit();
+                    phaseTimer -= dt;
+                    if (phaseTimer <= 0f)
+                    {
+                        phase = AttackPhase.Recovery;
+                        phaseTimer = attackDefinition.Recovery;
+                        if (phaseTimer <= 0f)
+                            phase = AttackPhase.Ready;
+                    }
+                    break;
+
+                case AttackPhase.Recovery:
+                    phaseTimer -= dt;
+                    if (phaseTimer <= 0f)
+                        phase = AttackPhase.Ready;
+                    break;
+            }
+        }
+
+        /// <summary>Starts an attack when ready. Used by player input and enemy AI.</summary>
+        public bool TryStartAttack()
+        {
+            if (attackDefinition == null || phase != AttackPhase.Ready || cooldownTimer > 0f)
+                return false;
+            if (ownerHealth != null && !ownerHealth.IsAlive)
+                return false;
+
+            cooldownTimer = attackDefinition.Cooldown;
+            hitTargetIds.Clear();
+            warnedFullBuffer = false;
+
+            if (attackDefinition.Windup > 0f)
+            {
+                phase = AttackPhase.Windup;
+                phaseTimer = attackDefinition.Windup;
+            }
+            else
+            {
+                phase = AttackPhase.Active;
+                phaseTimer = attackDefinition.ActiveDuration;
+                ApplyActiveHit();
+            }
+            return true;
+        }
+
+        /// <summary>Immediately cancels every phase and clears per-attack hit history.</summary>
+        public void CancelAttack()
+        {
+            phase = AttackPhase.Ready;
+            phaseTimer = 0f;
+            hitTargetIds.Clear();
+        }
+
+        private void ApplyActiveHit()
+        {
+            if (attackDefinition == null || overlapBuffer == null)
+                return;
+            if (ownerHealth != null && !ownerHealth.IsAlive)
+            {
+                CancelAttack();
+                return;
+            }
+
+            Vector3 center = transform.TransformPoint(attackDefinition.LocalCenter);
+            LayerMask mask = targetLayersOverride.value == 0
+                ? attackDefinition.TargetLayers
+                : targetLayersOverride;
+
+            int count = Physics.OverlapSphereNonAlloc(center, attackDefinition.Radius,
+                overlapBuffer, mask, QueryTriggerInteraction.Ignore);
+
+            if (count >= overlapBuffer.Length && !warnedFullBuffer)
+            {
+                warnedFullBuffer = true;
+                Debug.LogWarning("NEXUS Combat: Hit buffer is full. Increase Hit Buffer Capacity or narrow Target Layers.", this);
+            }
+
+            Transform ownerRoot = transform.root;
+            for (int i = 0; i < count; i++)
+            {
+                Collider hitCollider = overlapBuffer[i];
+                if (hitCollider == null)
+                    continue;
+
+                componentBuffer.Clear();
+                hitCollider.GetComponentsInParent(true, componentBuffer);
+
+                for (int componentIndex = 0; componentIndex < componentBuffer.Count; componentIndex++)
+                {
+                    MonoBehaviour candidate = componentBuffer[componentIndex];
+                    if (!(candidate is IDamageable damageable))
+                        continue;
+
+                    Transform targetRoot = candidate.transform.root;
+                    if (targetRoot == ownerRoot)
+                        break;
+
+                    int targetId = targetRoot.GetInstanceID();
+                    if (hitTargetIds.Add(targetId))
+                        damageable.ApplyDamage(attackDefinition.Damage);
+                    break;
+                }
+            }
+
+            for (int i = 0; i < count; i++)
+                overlapBuffer[i] = null;
+        }
+
+        private void OnDisable()
+        {
+            CancelAttack();
+        }
+
+        private void OnValidate()
+        {
+            hitBufferCapacity = Mathf.Clamp(hitBufferCapacity, 1, 64);
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (attackDefinition == null)
+                return;
+            Gizmos.color = new Color(1f, 0.25f, 0.1f, 0.35f);
+            Gizmos.DrawWireSphere(transform.TransformPoint(attackDefinition.LocalCenter), attackDefinition.Radius);
+        }
+    }
+}
