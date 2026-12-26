@@ -12,6 +12,7 @@ namespace NEXUS.Camera
         [Header("References")]
         [SerializeField] private MonoBehaviour cameraContextComponent;
         [SerializeField] private MonoBehaviour inputSourceComponent;
+        [SerializeField] private MonoBehaviour healthReadableComponent;
         [Header("Third Person")]
         [SerializeField, Min(0.5f)] private float thirdPersonDistance = 4.5f;
         [SerializeField, Min(0f)] private float targetHeight = 1.55f;
@@ -27,6 +28,7 @@ namespace NEXUS.Camera
 
         private ICameraContext cameraContext;
         private IPlayerInputSource inputSource;
+        private IHealthReadable healthReadable;
         private float yaw;
         private float pitch = 12f;
 
@@ -34,20 +36,49 @@ namespace NEXUS.Camera
         {
             cameraContext = cameraContextComponent as ICameraContext;
             inputSource = inputSourceComponent as IPlayerInputSource;
-            if (cameraContext == null) Debug.LogError("NEXUS Camera: Assign PlayerLocomotionController as Camera Context.", this);
-            if (inputSource == null) Debug.LogError("NEXUS Camera: Assign MobileTouchInputSource as Input Source.", this);
+
+            if (healthReadableComponent != null)
+                healthReadable = healthReadableComponent as IHealthReadable;
+            else if (cameraContextComponent != null)
+            {
+                MonoBehaviour[] components = cameraContextComponent.GetComponents<MonoBehaviour>();
+                for (int i = 0; i < components.Length; i++)
+                {
+                    if (components[i] is IHealthReadable readable)
+                    {
+                        healthReadableComponent = components[i];
+                        healthReadable = readable;
+                        break;
+                    }
+                }
+            }
+
+            if (cameraContext == null)
+                Debug.LogError("NEXUS Camera: Assign PlayerLocomotionController as Camera Context.", this);
+            if (inputSource == null)
+                Debug.LogError("NEXUS Camera: Assign MobileTouchInputSource as Input Source.", this);
+            if (healthReadableComponent != null && healthReadable == null)
+                Debug.LogError("NEXUS Camera: The assigned health component must implement IHealthReadable.", this);
+
             yaw = transform.eulerAngles.y;
         }
 
         private void LateUpdate()
         {
-            if (cameraContext == null || cameraContext.CameraTarget == null) return;
+            if (cameraContext == null || cameraContext.CameraTarget == null)
+                return;
+
             if (inputSource != null)
             {
+                // Always consume the delta, but do not rotate the view while the owner is dead.
                 Vector2 look = inputSource.ConsumeLookDelta();
-                yaw += look.x * lookSensitivity;
-                pitch += look.y * lookSensitivity;
+                if (healthReadable == null || healthReadable.IsAlive)
+                {
+                    yaw += look.x * lookSensitivity;
+                    pitch += look.y * lookSensitivity;
+                }
             }
+
             pitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 pivot = cameraContext.CameraTarget.position + Vector3.up * targetHeight;
@@ -73,7 +104,8 @@ namespace NEXUS.Camera
         {
             minimumPitch = Mathf.Clamp(minimumPitch, -89f, 0f);
             maximumPitch = Mathf.Clamp(maximumPitch, 0f, 89f);
-            if (maximumPitch < minimumPitch) maximumPitch = minimumPitch;
+            if (maximumPitch < minimumPitch)
+                maximumPitch = minimumPitch;
         }
     }
 }
