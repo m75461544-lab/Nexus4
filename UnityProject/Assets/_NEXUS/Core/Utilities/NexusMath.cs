@@ -1,16 +1,72 @@
 using UnityEngine;
-namespace NEXUS.Core {
- public static class NexusMath {
-  public const float DefaultMinDeltaTime=0.0001f, DefaultMaxDeltaTime=0.1f;
-  public static bool IsFinite(float v)=>!float.IsNaN(v)&&!float.IsInfinity(v);
-  public static float SafeDeltaTime(float dt,float min=DefaultMinDeltaTime,float max=DefaultMaxDeltaTime){if(!IsFinite(min)||min<=0f)min=DefaultMinDeltaTime;if(!IsFinite(max)||max<min)max=Mathf.Max(min,DefaultMaxDeltaTime);if(!IsFinite(dt)||dt<=0f)return min;return Mathf.Clamp(dt,min,max);}
-  public static Vector2 Sanitize(Vector2 v)=>new Vector2(IsFinite(v.x)?v.x:0f,IsFinite(v.y)?v.y:0f);
-  public static Vector3 Sanitize(Vector3 v)=>new Vector3(IsFinite(v.x)?v.x:0f,IsFinite(v.y)?v.y:0f,IsFinite(v.z)?v.z:0f);
-  public static float ExpDampFactor(float s,float dt)=>!IsFinite(s)||s<=0f?0f:1f-Mathf.Exp(-s*SafeDeltaTime(dt));
-  public static float ExpDamp(float c,float t,float s,float dt){if(!IsFinite(c))c=0f;if(!IsFinite(t))t=c;return Mathf.LerpUnclamped(c,t,ExpDampFactor(s,dt));}
-  public static Vector2 ExpDamp(Vector2 c,Vector2 t,float s,float dt)=>Vector2.LerpUnclamped(Sanitize(c),Sanitize(t),ExpDampFactor(s,dt));
-  public static Vector3 ExpDamp(Vector3 c,Vector3 t,float s,float dt)=>Vector3.LerpUnclamped(Sanitize(c),Sanitize(t),ExpDampFactor(s,dt));
-  public static Vector2 ApplyRadialDeadzone(Vector2 v,float d){v=Sanitize(v);if(!IsFinite(d))d=0f;d=Mathf.Clamp01(d);float m=v.magnitude;if(!IsFinite(m)||m<=d)return Vector2.zero;if(m>1f)v/=m;m=Mathf.Min(m,1f);return v.normalized*Mathf.Clamp01((m-d)/Mathf.Max(1f-d,0.0001f));}
-  public static float CalculateJumpVelocity(float h,float g){if(!IsFinite(h)||h<=0f||!IsFinite(g)||g>=-0.0001f)return 0f;float r=Mathf.Sqrt(-2f*g*h);return IsFinite(r)?r:0f;}
- }
+
+namespace NEXUS.Core
+{
+    /// <summary>Numerical helpers shared by NEXUS modules.</summary>
+    public static class NexusMath
+    {
+        public const float DefaultMinDeltaTime = 0.0001f;
+        public const float DefaultMaxDeltaTime = 0.1f;
+
+        public static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+        public static float SafeDeltaTime(float deltaTime, float min = DefaultMinDeltaTime,
+            float max = DefaultMaxDeltaTime)
+        {
+            if (!IsFinite(min) || min <= 0f) min = DefaultMinDeltaTime;
+            if (!IsFinite(max) || max < min) max = Mathf.Max(min, DefaultMaxDeltaTime);
+            if (!IsFinite(deltaTime) || deltaTime <= 0f) return min;
+            return Mathf.Clamp(deltaTime, min, max);
+        }
+
+        public static Vector2 Sanitize(Vector2 value) => new Vector2(
+            IsFinite(value.x) ? value.x : 0f, IsFinite(value.y) ? value.y : 0f);
+
+        public static Vector3 Sanitize(Vector3 value) => new Vector3(
+            IsFinite(value.x) ? value.x : 0f,
+            IsFinite(value.y) ? value.y : 0f,
+            IsFinite(value.z) ? value.z : 0f);
+
+        public static float ExpDampFactor(float sharpness, float deltaTime)
+        {
+            if (!IsFinite(sharpness) || sharpness <= 0f) return 0f;
+            return 1f - Mathf.Exp(-sharpness * SafeDeltaTime(deltaTime));
+        }
+
+        public static float ExpDamp(float current, float target, float sharpness, float deltaTime)
+        {
+            if (!IsFinite(current)) current = 0f;
+            if (!IsFinite(target)) target = current;
+            return Mathf.LerpUnclamped(current, target, ExpDampFactor(sharpness, deltaTime));
+        }
+
+        public static Vector2 ExpDamp(Vector2 current, Vector2 target, float sharpness, float deltaTime)
+            => Vector2.LerpUnclamped(Sanitize(current), Sanitize(target), ExpDampFactor(sharpness, deltaTime));
+
+        public static Vector3 ExpDamp(Vector3 current, Vector3 target, float sharpness, float deltaTime)
+            => Vector3.LerpUnclamped(Sanitize(current), Sanitize(target), ExpDampFactor(sharpness, deltaTime));
+
+        public static Vector2 ApplyRadialDeadzone(Vector2 input, float deadzone)
+        {
+            input = Sanitize(input);
+            if (!IsFinite(deadzone)) deadzone = 0f;
+            deadzone = Mathf.Clamp01(deadzone);
+
+            float magnitude = input.magnitude;
+            if (!IsFinite(magnitude) || magnitude <= deadzone) return Vector2.zero;
+
+            Vector2 direction = input / magnitude;
+            float clampedMagnitude = Mathf.Min(magnitude, 1f);
+            float scaled = (clampedMagnitude - deadzone) / Mathf.Max(1f - deadzone, 0.0001f);
+            return direction * Mathf.Clamp01(scaled);
+        }
+
+        public static float CalculateJumpVelocity(float jumpHeight, float gravity)
+        {
+            if (!IsFinite(jumpHeight) || jumpHeight <= 0f) return 0f;
+            if (!IsFinite(gravity) || gravity >= -0.0001f) return 0f;
+            float result = Mathf.Sqrt(-2f * gravity * jumpHeight);
+            return IsFinite(result) ? result : 0f;
+        }
+    }
 }
