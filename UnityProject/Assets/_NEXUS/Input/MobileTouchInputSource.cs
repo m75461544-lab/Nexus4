@@ -147,30 +147,30 @@ namespace NEXUS.Input
 
         private void OnDisable()
         {
-            ClearTouchState();
-            jumpPressed = false;
-            jumpHeld = false;
-            cameraTogglePressed = false;
+            ClearAllInputState();
         }
 
         private void OnApplicationPause(bool paused)
         {
             if (paused)
-                ClearTouchState();
+                ClearAllInputState();
         }
 
         private void OnApplicationFocus(bool hasFocus)
         {
             if (!hasFocus)
-                ClearTouchState();
+                ClearAllInputState();
         }
 
-        private void ClearTouchState()
+        private void ClearAllInputState()
         {
             moveFingerId = -1;
             lookFingerId = -1;
             moveValue = Vector2.zero;
             lookDelta = Vector2.zero;
+            jumpPressed = false;
+            jumpHeld = false;
+            cameraTogglePressed = false;
         }
     }
 }
