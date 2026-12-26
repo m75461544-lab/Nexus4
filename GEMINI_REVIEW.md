@@ -9,9 +9,10 @@ You are the independent engineering reviewer for the NEXUS Unity 6.3 LTS Android
 - Prefer small, focused, reviewable changes over broad rewrites.
 
 ## Branch and safety rules
-- Work only on the `gemini-review` branch.
-- Never commit directly to `main`.
-- Do not merge branches or open a pull request that targets `main` without the project owner's explicit approval.
+- Work only on the `gemini-unity-review` branch.
+- Never commit directly to `main` or `unity-android-foundation`.
+- You may open a review-only pull request from `gemini-unity-review` to `unity-android-foundation`; never merge it.
+- Do not open a pull request targeting `main` without the project owner's explicit approval.
 - Do not delete, rename, or overwrite unrelated files.
 - Do not add API keys, passwords, tokens, private data, or other secrets.
 - Do not introduce paid services, Cloud Billing, or dependencies that require payment.

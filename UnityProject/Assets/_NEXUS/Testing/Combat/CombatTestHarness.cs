@@ -144,7 +144,7 @@ namespace NEXUS.Testing.Combat
                 playerLocomotion.ResetMotionState();
 
             if (controller != null)
-                controller.enabled = wasControllerEnabled;
+                controller.enabled = playerHealth.IsAlive;
 
             SynchronizeHealthState();
             statusDirty = true;
