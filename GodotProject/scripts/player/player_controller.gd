@@ -17,14 +17,14 @@ var _attack_cooldown_left := 0.0
 
 func _physics_process(delta: float) -> void:
 	_attack_cooldown_left = maxf(0.0, _attack_cooldown_left - delta)
-	var mobile_attack := MobileInput.consume_attack()
+	var mobile_attack: bool = MobileInput.consume_attack()
 	if Input.is_action_just_pressed("attack") or mobile_attack:
 		_perform_attack()
 	if Input.is_action_just_pressed("fire") or MobileInput.consume_fire():
 		$WeaponSystem.fire()
 	if Input.is_action_just_pressed("switch_weapon") or MobileInput.consume_switch_weapon():
 		$WeaponSystem.switch_weapon()
-	var mobile_camera_toggle := MobileInput.consume_camera_toggle()
+	var mobile_camera_toggle: bool = MobileInput.consume_camera_toggle()
 	if Input.is_action_just_pressed("camera_toggle") or mobile_camera_toggle:
 		camera_rig.toggle_mode()
 
@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 	var direction: Vector3 = camera_right * input_vector.x + camera_forward * -input_vector.y
 	direction = direction.limit_length(1.0)
 
-	var mobile_jump := MobileInput.consume_jump()
+	var mobile_jump: bool = MobileInput.consume_jump()
 	if not is_on_floor():
 		velocity.y -= gravity_strength * delta
 	elif Input.is_action_just_pressed("jump") or mobile_jump:

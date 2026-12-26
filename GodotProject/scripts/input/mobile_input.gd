@@ -69,15 +69,10 @@ func _input(event: InputEvent) -> void:
 				move_vector = Vector2.ZERO
 			if touch.index == _look_touch_id:
 				_look_touch_id = -1
-			if _camera_button_rect.has_point(touch.position):
-				_camera_touch_active = false
-			if _jump_button_rect.has_point(touch.position):
-				_jump_touch_active = false
-			if _attack_button_rect.has_point(touch.position):
-				_attack_touch_active = false
-	_fire_touch_active = false
-			if _fire_button_rect.has_point(touch.position):
-				_fire_touch_active = false
+			_camera_touch_active = false
+			_jump_touch_active = false
+			_attack_touch_active = false
+			_fire_touch_active = false
 
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
