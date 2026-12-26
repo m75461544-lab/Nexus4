@@ -134,7 +134,6 @@ namespace NEXUS.Testing.Combat
             Transform playerRoot = playerLocomotion != null
                 ? playerLocomotion.transform
                 : playerHealth.transform.root;
-            bool wasControllerEnabled = controller != null && controller.enabled;
             if (controller != null)
                 controller.enabled = false;
 
