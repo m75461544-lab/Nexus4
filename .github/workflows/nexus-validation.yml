@@ -1,0 +1,40 @@
+name: NEXUS Manual Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "متن درخواست یا یادداشت این نوبت (حداکثر 4000 نویسه؛ به Gemini ارسال نمی‌شود)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexus-manual-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate task contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate prompt and task JSON files
+        env:
+          NEXUS_PROMPT: ${{ inputs.prompt }}
+        run: python AI_COLLABORATION/scripts/validate_tasks.py
+
+      - name: Explain scope
+        run: |
+          echo "This workflow validates repository task files only."
+          echo "It does not call Gemini, Google AI Studio, or any external AI API."
