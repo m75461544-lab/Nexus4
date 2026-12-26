@@ -12,9 +12,9 @@
 ## راه‌اندازی در Unity
 1. مطمئن شوید بسته Unity UI قبلی پروژه نصب است و Input Handling مطابق README اصلی تنظیم شده است.
 2. از منوی Create > NEXUS > Combat > Melee Attack یک asset بسازید و Damage، Radius، Local Center، Target Layers و زمان‌بندی را تنظیم کنید.
-3. برای بازیکن، `MeleeAttackController` را روی ریشه بازیکن قرار دهید؛ Attack Definition را متصل کنید؛ در Combat Input Source همان `MobileTouchInputSource` را بدهید؛ در صورت وجود چند Health Component، Owner Health را صریحاً تعیین کنید.
+3. برای بازیکن، `MeleeAttackController` را روی ریشه بازیکن قرار دهید؛ Attack Definition را متصل کنید؛ در Combat Input Source همان `MobileTouchInputSource` را بدهید؛ اگر HealthComponent روی فرزند قرار دارد، به‌صورت یکتا پیدا می‌شود؛ اگر چند IHealthReadable وجود دارد، Owner Health را صریحاً تعیین کنید.
 4. یک UI Button برای حمله بسازید و رویداد OnClick آن را به `MobileTouchInputSource.PressAttack` متصل کنید. دکمه باید داخل Safe Area باشد و با دکمه‌های پرش/تغییر دوربین هم‌پوشانی نداشته باشد.
-5. برای هر دشمن، CharacterController، HealthComponent و MeleeAttackController اضافه کنید. همان Attack Definition یا یک نسخه متعادل‌شده مخصوص دشمن را بدهید. در EnemyBrain، Target، Target Health، Owner Health و Melee Attack را در صورت ابهام صریحاً متصل کنید.
+5. برای هر دشمن، CharacterController، HealthComponent و MeleeAttackController اضافه کنید. همان Attack Definition یا یک نسخه متعادل‌شده مخصوص دشمن را بدهید. در EnemyBrain، Target، Target Health، Owner Health و Melee Attack را اگر HealthComponent روی فرزند است و یکتا نیست، Owner Health را صریحاً متصل کنید.
 6. در Target Layers فقط لایه‌های Hitboxهای قابل آسیب را انتخاب کنید. لایه بازیکن را در حمله بازیکن و لایه دشمن را در حمله دشمن بگذارید تا خودی‌زنی/ضربه به تیم هم‌گروه رخ ندهد.
 7. Colliderهای Hitbox می‌توانند چندگانه باشند؛ هدفی که چند Collider دارد در هر حمله فقط یک بار آسیب می‌بیند. Colliderهای هدف باید در والد یا همان شیء دارای کامپوننت پیاده‌ساز IDamageable باشند.
 

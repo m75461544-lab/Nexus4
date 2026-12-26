@@ -41,15 +41,26 @@ namespace NEXUS.Gameplay.Combat
                 ownerHealth = ownerHealthComponent as IHealthReadable;
             else
             {
-                MonoBehaviour[] components = GetComponents<MonoBehaviour>();
+                MonoBehaviour[] components = GetComponentsInChildren<MonoBehaviour>(true);
+                MonoBehaviour firstHealthComponent = null;
+                int healthComponentCount = 0;
                 for (int i = 0; i < components.Length; i++)
                 {
-                    if (components[i] is IHealthReadable readable)
-                    {
-                        ownerHealth = readable;
-                        ownerHealthComponent = components[i];
-                        break;
-                    }
+                    if (!(components[i] is IHealthReadable))
+                        continue;
+                    healthComponentCount++;
+                    if (firstHealthComponent == null)
+                        firstHealthComponent = components[i];
+                }
+
+                if (healthComponentCount == 1)
+                {
+                    ownerHealthComponent = firstHealthComponent;
+                    ownerHealth = firstHealthComponent as IHealthReadable;
+                }
+                else if (healthComponentCount > 1)
+                {
+                    Debug.LogError("NEXUS Combat: Multiple owner health components found. Assign Owner Health explicitly.", this);
                 }
             }
 
