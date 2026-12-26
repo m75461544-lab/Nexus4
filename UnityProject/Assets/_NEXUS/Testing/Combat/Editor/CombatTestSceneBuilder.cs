@@ -74,7 +74,7 @@ namespace NEXUS.Testing.Combat.Editor
                     enemyLayer, enemyHitboxLayer, player.transform, playerHealth, enemyAttack);
 
                 BuildCamera(environment, playerInput, locomotion, playerHealth);
-                BuildUi(playerHealth, playerInput, enemyA, enemyB);
+                BuildUi(player.transform, playerRespawn, locomotion, playerHealth, playerInput, enemyA, enemyB);
 
                 EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
                 EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);
@@ -362,6 +362,7 @@ namespace NEXUS.Testing.Combat.Editor
         }
 
         private static void BuildUi(
+            Transform playerRoot, Transform playerRespawn, PlayerLocomotionController playerLocomotion,
             HealthComponent playerHealth, MobileTouchInputSource playerInput,
             EnemyBuildResult enemyA, EnemyBuildResult enemyB)
         {
@@ -394,7 +395,7 @@ namespace NEXUS.Testing.Combat.Editor
             panelRect.anchorMax = new Vector2(0f, 1f);
             panelRect.pivot = new Vector2(0f, 1f);
             panelRect.anchoredPosition = new Vector2(20f, -20f);
-            panelRect.sizeDelta = new Vector2(320f, 410f);
+            panelRect.sizeDelta = new Vector2(320f, 470f);
             panel.GetComponent<Image>().color = new Color(0.025f, 0.035f, 0.055f, 0.82f);
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -408,6 +409,8 @@ namespace NEXUS.Testing.Combat.Editor
 
             CombatTestHarness harness = safeRoot.AddComponent<CombatTestHarness>();
             SetObject(harness, "playerHealth", playerHealth);
+            SetObject(harness, "playerRespawnPoint", playerRespawn);
+            SetObject(harness, "playerLocomotion", playerLocomotion);
             SetFloat(harness, "testDamageAmount", 25f);
             SetObject(harness, "statusText", status);
             SetEnemyEntries(harness, enemyA, enemyB);
@@ -416,6 +419,7 @@ namespace NEXUS.Testing.Combat.Editor
             Button nextButton = CreateButton(panel.transform, "Select Next Enemy", font, 215f);
             Button resetButton = CreateButton(panel.transform, "Reset Selected Enemy", font, 275f);
             Button pauseButton = CreateButton(panel.transform, "Pause / Resume", font, 335f);
+            Button resetPlayerButton = CreateButton(panel.transform, "Reset Player", font, 395f);
 
             // Keep the attack control inside SafeAreaRoot, away from the left-side movement zone.
             Button attackButton = CreateButton(safeRoot.transform, "Player Attack", font, 0f);
@@ -427,10 +431,31 @@ namespace NEXUS.Testing.Combat.Editor
             attackRect.anchoredPosition = new Vector2(-24f, 24f);
             attackRect.sizeDelta = new Vector2(220f, 64f);
 
+            Button jumpButton = CreateButton(safeRoot.transform, "Jump", font, 0f);
+            RectTransform jumpRect = jumpButton.GetComponent<RectTransform>();
+            jumpRect.anchorMin = bottomRight;
+            jumpRect.anchorMax = bottomRight;
+            jumpRect.pivot = bottomRight;
+            jumpRect.anchoredPosition = new Vector2(-24f, 104f);
+            jumpRect.sizeDelta = new Vector2(180f, 64f);
+
+            Button cameraButton = CreateButton(safeRoot.transform, "Change Camera", font, 0f);
+            RectTransform cameraRect = cameraButton.GetComponent<RectTransform>();
+            cameraRect.anchorMin = bottomRight;
+            cameraRect.anchorMax = bottomRight;
+            cameraRect.pivot = bottomRight;
+            cameraRect.anchoredPosition = new Vector2(-24f, 184f);
+            cameraRect.sizeDelta = new Vector2(220f, 64f);
+
             UnityEventTools.AddPersistentListener(damageButton.onClick, harness.DamagePlayer);
             UnityEventTools.AddPersistentListener(nextButton.onClick, harness.SelectNextEnemy);
             UnityEventTools.AddPersistentListener(resetButton.onClick, harness.ResetSelectedEnemy);
             UnityEventTools.AddPersistentListener(pauseButton.onClick, harness.TogglePause);
+            UnityEventTools.AddPersistentListener(resetPlayerButton.onClick, harness.ResetPlayer);
+            UnityEventTools.AddPersistentListener(cameraButton.onClick, playerInput.PressCameraToggle);
+
+            CombatJumpPointerRelay jumpRelay = jumpButton.gameObject.AddComponent<CombatJumpPointerRelay>();
+            SetObject(jumpRelay, "inputSource", playerInput);
 
             CombatAttackPointerRelay attackRelay = attackButton.gameObject.AddComponent<CombatAttackPointerRelay>();
             SetObject(attackRelay, "inputSource", playerInput);

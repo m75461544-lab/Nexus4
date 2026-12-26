@@ -3,6 +3,7 @@ using System;
 using System.Text;
 using NEXUS.Gameplay.Combat;
 using NEXUS.Gameplay.Health;
+using NEXUS.Player;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,6 +29,8 @@ namespace NEXUS.Testing.Combat
 
         [Header("Player")]
         [SerializeField] private HealthComponent playerHealth;
+        [SerializeField] private Transform playerRespawnPoint;
+        [SerializeField] private PlayerLocomotionController playerLocomotion;
         [SerializeField, Min(0f)] private float testDamageAmount = 25f;
 
         [Header("Enemies")]
@@ -112,6 +115,38 @@ namespace NEXUS.Testing.Combat
             }
 
             playerHealth.ApplyDamage(testDamageAmount);
+            statusDirty = true;
+            RefreshStatus();
+        }
+
+        /// <summary>Restores player health and safely teleports the player to the test spawn.</summary>
+        public void ResetPlayer()
+        {
+            if (playerHealth == null || playerRespawnPoint == null)
+            {
+                Debug.LogWarning("NEXUS Test Harness: Player Health and Player Spawn must be assigned.", this);
+                return;
+            }
+
+            CharacterController controller = playerLocomotion != null
+                ? playerLocomotion.GetComponent<CharacterController>()
+                : playerHealth.GetComponent<CharacterController>();
+            Transform playerRoot = playerLocomotion != null
+                ? playerLocomotion.transform
+                : playerHealth.transform.root;
+            bool wasControllerEnabled = controller != null && controller.enabled;
+            if (controller != null)
+                controller.enabled = false;
+
+            playerHealth.ResetHealth();
+            playerRoot.position = playerRespawnPoint.position;
+            if (playerLocomotion != null)
+                playerLocomotion.ResetMotionState();
+
+            if (controller != null)
+                controller.enabled = wasControllerEnabled;
+
+            SynchronizeHealthState();
             statusDirty = true;
             RefreshStatus();
         }

@@ -110,7 +110,7 @@ namespace NEXUS.Camera
                     desired = pivot + ray / length * Mathf.Max(0.12f, hit.distance - collisionPadding);
             }
 
-            float blend = NexusMath.ExpDampFactor(followSharpness, dt);
+            float blend = firstPerson ? 1f : NexusMath.ExpDampFactor(followSharpness, dt);
             transform.position = Vector3.Lerp(transform.position, desired, blend);
             transform.rotation = rotation;
         }

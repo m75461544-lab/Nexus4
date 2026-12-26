@@ -152,6 +152,13 @@ namespace NEXUS.Player
             PublishSnapshot(moveInput);
         }
 
+        public void ResetMotionState()
+        {
+            verticalVelocity = 0f;
+            worldVelocity = Vector3.zero;
+            PublishSnapshot(Vector2.zero);
+        }
+
         private void PublishSnapshot(Vector2 moveInput)
         {
             bool grounded = characterController != null && characterController.isGrounded;

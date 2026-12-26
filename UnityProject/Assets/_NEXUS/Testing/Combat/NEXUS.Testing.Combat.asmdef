@@ -6,7 +6,8 @@
     "NEXUS.Gameplay.Health",
     "NEXUS.Gameplay.Combat",
     "UnityEngine.UI",
-    "NEXUS.Input"
+    "NEXUS.Input",
+    "NEXUS.Player"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
