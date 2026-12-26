@@ -177,7 +177,8 @@ namespace NEXUS.Testing.Combat.Editor
 
             for (int i = 8; i < layers.arraySize; i++)
             {
-                if (layers.GetArrayElementAtIndex(i).stringValue == layerName)
+                if (string.Equals(layers.GetArrayElementAtIndex(i).stringValue,
+                    layerName, StringComparison.Ordinal))
                     return i;
             }
 
@@ -401,7 +402,9 @@ namespace NEXUS.Testing.Combat.Editor
                 font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             Text status = CreateText(panel.transform, "StatusText", font,
-                new Vector2(16f, -16f), new Vector2(288f, 112f), 18, TextAnchor.UpperLeft);
+                new Vector2(16f, -16f), new Vector2(288f, 128f), 14, TextAnchor.UpperLeft);
+            // Keep the HUD inside its allocated area even when histories become long.
+            status.verticalOverflow = VerticalWrapMode.Truncate;
 
             CombatTestHarness harness = safeRoot.AddComponent<CombatTestHarness>();
             SetObject(harness, "playerHealth", playerHealth);
@@ -409,17 +412,18 @@ namespace NEXUS.Testing.Combat.Editor
             SetObject(harness, "statusText", status);
             SetEnemyEntries(harness, enemyA, enemyB);
 
-            Button damageButton = CreateButton(panel.transform, "Damage Player", font, 145f);
-            Button nextButton = CreateButton(panel.transform, "Select Next Enemy", font, 205f);
-            Button resetButton = CreateButton(panel.transform, "Reset Selected Enemy", font, 265f);
-            Button pauseButton = CreateButton(panel.transform, "Pause / Resume", font, 325f);
+            Button damageButton = CreateButton(panel.transform, "Damage Player", font, 155f);
+            Button nextButton = CreateButton(panel.transform, "Select Next Enemy", font, 215f);
+            Button resetButton = CreateButton(panel.transform, "Reset Selected Enemy", font, 275f);
+            Button pauseButton = CreateButton(panel.transform, "Pause / Resume", font, 335f);
 
-            // Keep the attack control away from the left-side movement touch zone.
+            // Keep the attack control inside SafeAreaRoot, away from the left-side movement zone.
             Button attackButton = CreateButton(safeRoot.transform, "Player Attack", font, 0f);
             RectTransform attackRect = attackButton.GetComponent<RectTransform>();
-            attackRect.anchorMin = Vector2.one;
-            attackRect.anchorMax = Vector2.one;
-            attackRect.pivot = Vector2.one;
+            Vector2 bottomRight = new Vector2(1f, 0f);
+            attackRect.anchorMin = bottomRight;
+            attackRect.anchorMax = bottomRight;
+            attackRect.pivot = bottomRight;
             attackRect.anchoredPosition = new Vector2(-24f, 24f);
             attackRect.sizeDelta = new Vector2(220f, 64f);
 
