@@ -6,7 +6,7 @@ extends CharacterBody3D
 @export var acceleration := 18.0
 
 @onready var camera_rig = $CameraRig
-@onready var visual: MeshInstance3D = $Visual
+@onready var visual: Node3D = $Visual
 
 
 func _physics_process(delta: float) -> void:
