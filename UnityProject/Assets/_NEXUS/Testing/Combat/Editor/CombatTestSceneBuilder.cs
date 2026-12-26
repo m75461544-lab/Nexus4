@@ -74,7 +74,7 @@ namespace NEXUS.Testing.Combat.Editor
                     enemyLayer, enemyHitboxLayer, player.transform, playerHealth, enemyAttack);
 
                 BuildCamera(environment, playerInput, locomotion, playerHealth);
-                BuildUi(player.transform, playerRespawn, locomotion, playerHealth, playerInput, enemyA, enemyB);
+                BuildUi(playerRespawn, locomotion, playerHealth, playerInput, enemyA, enemyB);
 
                 EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
                 EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);
@@ -362,7 +362,7 @@ namespace NEXUS.Testing.Combat.Editor
         }
 
         private static void BuildUi(
-            Transform playerRoot, Transform playerRespawn, PlayerLocomotionController playerLocomotion,
+            Transform playerRespawn, PlayerLocomotionController playerLocomotion,
             HealthComponent playerHealth, MobileTouchInputSource playerInput,
             EnemyBuildResult enemyA, EnemyBuildResult enemyB)
         {
