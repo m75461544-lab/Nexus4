@@ -19,15 +19,15 @@ func _physics_process(delta: float) -> void:
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	input_vector = (input_vector + MobileInput.move_vector).limit_length(1.0)
 
-	var camera_forward := -camera_rig.global_basis.z
+	var camera_forward: Vector3 = -camera_rig.global_basis.z
 	camera_forward.y = 0.0
 	camera_forward = camera_forward.normalized()
 
-	var camera_right := camera_rig.global_basis.x
+	var camera_right: Vector3 = camera_rig.global_basis.x
 	camera_right.y = 0.0
 	camera_right = camera_right.normalized()
 
-	var direction := camera_right * input_vector.x + camera_forward * -input_vector.y
+	var direction: Vector3 = camera_right * input_vector.x + camera_forward * -input_vector.y
 	direction = direction.limit_length(1.0)
 
 	var mobile_jump := MobileInput.consume_jump()
