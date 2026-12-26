@@ -65,3 +65,11 @@ func consume_camera_toggle() -> bool:
 	var result := _camera_toggle_requested
 	_camera_toggle_requested = false
 	return result
+
+
+func is_move_active() -> bool:
+	return _move_touch_id != -1
+
+
+func get_move_origin() -> Vector2:
+	return _move_origin
