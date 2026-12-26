@@ -60,6 +60,7 @@ namespace NEXUS.Testing.Combat
         }
 
         private bool hasStarted;
+        private bool healthEventsBound;
 
         private void OnEnable()
         {
@@ -187,6 +188,10 @@ namespace NEXUS.Testing.Combat
 
         private void BindHealthEvents()
         {
+            if (healthEventsBound)
+                return;
+
+            healthEventsBound = true;
             if (playerHealth != null)
             {
                 playerHealth.HealthChanged += OnPlayerHealthChanged;
@@ -228,6 +233,10 @@ namespace NEXUS.Testing.Combat
 
         private void UnbindHealthEvents()
         {
+            if (!healthEventsBound)
+                return;
+
+            healthEventsBound = false;
             if (playerHealth != null)
             {
                 playerHealth.HealthChanged -= OnPlayerHealthChanged;
@@ -275,6 +284,9 @@ namespace NEXUS.Testing.Combat
                 return;
 
             bool isAlive = current > 0f;
+            if (enemyHistory == null || index >= enemyHistory.Length)
+                return;
+
             if (enemyWasAlive[index] && !isAlive)
                 enemyHistory[index] = AppendHistory(enemyHistory[index], "Died");
             else if (!enemyWasAlive[index] && isAlive)
@@ -309,6 +321,9 @@ namespace NEXUS.Testing.Combat
 
             for (int i = 0; i < enemies.Length; i++)
             {
+                if (i >= lastEnemyStates.Length)
+                    break;
+
                 EnemyEntry entry = enemies[i];
                 string state = entry != null && entry.brain != null
                     ? entry.brain.CurrentState
