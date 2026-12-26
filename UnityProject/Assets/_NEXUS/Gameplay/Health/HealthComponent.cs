@@ -24,6 +24,15 @@ namespace NEXUS.Gameplay.Health
 
         private float currentHealth;
         private bool depletedEventRaised;
+        private int eventDispatchDepth;
+        private bool resetQueued;
+        private bool flushingQueuedReset;
+
+        /// <summary>Raised after health changes. Subscribe/unsubscribe with the listener lifecycle.</summary>
+        public event Action<float, float> HealthChanged;
+
+        /// <summary>Raised once when health crosses from positive to zero.</summary>
+        public event Action Depleted;
 
         public float CurrentHealth => currentHealth;
         public float MaxHealth => maxHealth;
@@ -35,27 +44,40 @@ namespace NEXUS.Gameplay.Health
             SanitizeConfiguration();
             currentHealth = Mathf.Clamp(startingHealth, 0f, maxHealth);
             depletedEventRaised = currentHealth <= 0f;
-            onHealthChanged?.Invoke(currentHealth, maxHealth);
-            if (depletedEventRaised) onDepleted?.Invoke();
+            // State is initialized silently. Listeners must pull CurrentHealth/IsAlive
+            // when binding; Awake event order is not a reliable subscription contract.
         }
 
-        /// <summary>Applies a finite positive gameplay amount and returns the actual health lost.</summary>
+        /// <summary>Applies finite positive damage and returns the actual health lost.</summary>
         public float ApplyDamage(float amount)
         {
             if (!IsAlive || !NexusMath.IsFinite(amount) || amount <= 0f)
                 return 0f;
 
             float previous = currentHealth;
-            currentHealth = Mathf.Max(0f, currentHealth - amount);
-            float applied = previous - currentHealth;
+            float nextHealth = Mathf.Max(0f, previous - amount);
+            float applied = previous - nextHealth;
             if (applied <= 0f)
                 return 0f;
 
-            onHealthChanged?.Invoke(currentHealth, maxHealth);
-            if (currentHealth <= 0f && !depletedEventRaised)
-            {
+            bool becameDepleted = nextHealth <= 0f && !depletedEventRaised;
+
+            // Commit the transition before callbacks. ResetHealth requested by a
+            // listener is queued until both HealthChanged and Depleted are delivered.
+            currentHealth = nextHealth;
+            if (becameDepleted)
                 depletedEventRaised = true;
-                onDepleted?.Invoke();
+
+            BeginEventDispatch();
+            try
+            {
+                NotifyHealthChangedCore(currentHealth, maxHealth);
+                if (becameDepleted)
+                    NotifyDepletedCore();
+            }
+            finally
+            {
+                EndEventDispatch();
             }
 
             return applied;
@@ -71,20 +93,103 @@ namespace NEXUS.Gameplay.Health
             currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
             float restored = currentHealth - previous;
             if (restored > 0f)
-                onHealthChanged?.Invoke(currentHealth, maxHealth);
+            {
+                BeginEventDispatch();
+                try { NotifyHealthChangedCore(currentHealth, maxHealth); }
+                finally { EndEventDispatch(); }
+            }
             return restored;
         }
 
-        /// <summary>Restores configured starting health; only raises depletion when crossing into zero.</summary>
+        /// <summary>Restores configured starting health. Calls made during event dispatch are queued.</summary>
         public void ResetHealth()
         {
+            if (eventDispatchDepth > 0)
+            {
+                resetQueued = true;
+                return;
+            }
+
+            ApplyResetHealth();
+        }
+
+        private void ApplyResetHealth()
+        {
+            SanitizeConfiguration();
+
             bool wasAlive = IsAlive;
             currentHealth = Mathf.Clamp(startingHealth, 0f, maxHealth);
             bool isNowDepleted = currentHealth <= 0f;
+            bool becameDepleted = wasAlive && isNowDepleted;
             depletedEventRaised = isNowDepleted;
-            onHealthChanged?.Invoke(currentHealth, maxHealth);
-            if (wasAlive && isNowDepleted)
-                onDepleted?.Invoke();
+
+            BeginEventDispatch();
+            try
+            {
+                NotifyHealthChangedCore(currentHealth, maxHealth);
+                if (becameDepleted)
+                    NotifyDepletedCore();
+            }
+            finally
+            {
+                EndEventDispatch();
+            }
+        }
+
+        private void BeginEventDispatch()
+        {
+            eventDispatchDepth++;
+        }
+
+        private void EndEventDispatch()
+        {
+            eventDispatchDepth = Mathf.Max(0, eventDispatchDepth - 1);
+            if (eventDispatchDepth != 0 || !resetQueued || flushingQueuedReset)
+                return;
+
+            // Coalesce any number of reset requests made by the same notification.
+            // A ResetHealth call made by the reset notification itself is ignored,
+            // preventing an event listener from creating an infinite reset loop.
+            resetQueued = false;
+            flushingQueuedReset = true;
+            try { ApplyResetHealth(); }
+            finally
+            {
+                resetQueued = false;
+                flushingQueuedReset = false;
+            }
+        }
+
+        private void NotifyHealthChangedCore(float health, float maximum)
+        {
+            Action<float, float> handlers = HealthChanged;
+            if (handlers != null)
+            {
+                foreach (Action<float, float> handler in handlers.GetInvocationList())
+                {
+                    try { handler.Invoke(health, maximum); }
+                    catch (Exception exception) { Debug.LogException(exception, this); }
+                }
+            }
+
+            try { onHealthChanged?.Invoke(health, maximum); }
+            catch (Exception exception) { Debug.LogException(exception, this); }
+        }
+
+        private void NotifyDepletedCore()
+        {
+            Action handlers = Depleted;
+            if (handlers != null)
+            {
+                foreach (Action handler in handlers.GetInvocationList())
+                {
+                    try { handler.Invoke(); }
+                    catch (Exception exception) { Debug.LogException(exception, this); }
+                }
+            }
+
+            try { onDepleted?.Invoke(); }
+            catch (Exception exception) { Debug.LogException(exception, this); }
         }
 
         private void SanitizeConfiguration()

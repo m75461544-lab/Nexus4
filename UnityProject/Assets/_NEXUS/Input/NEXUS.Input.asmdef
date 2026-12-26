@@ -1,0 +1,17 @@
+{
+  "name": "NEXUS.Input",
+  "rootNamespace": "NEXUS.Input",
+  "references": [
+    "NEXUS.Core",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
