@@ -111,6 +111,7 @@ func _reset_touch_state() -> void:
 	_jump_touch_active = false
 	_camera_touch_active = false
 	_attack_touch_active = false
+	_fire_touch_active = false
 
 
 func consume_look_delta() -> Vector2:
