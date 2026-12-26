@@ -69,9 +69,15 @@ namespace NEXUS.Camera
             if (cameraContext == null || cameraContext.CameraTarget == null)
                 return;
 
-            Vector2 look = Vector2.zero;
-            if (inputSource != null)
-                look = NexusMath.Sanitize(inputSource.ConsumeLookDelta());
+            // Always consume the delta so it cannot accumulate during pause.
+            Vector2 look = inputSource != null
+                ? NexusMath.Sanitize(inputSource.ConsumeLookDelta())
+                : Vector2.zero;
+
+            float rawDeltaTime = Time.deltaTime;
+            if (rawDeltaTime <= 0f)
+                return;
+            float dt = NexusMath.SafeDeltaTime(rawDeltaTime);
 
             bool alive = healthReadable == null || healthReadable.IsAlive;
             if (alive)
@@ -79,11 +85,6 @@ namespace NEXUS.Camera
                 yaw += look.x * lookSensitivity;
                 pitch += look.y * lookSensitivity;
             }
-
-            float rawDeltaTime = Time.deltaTime;
-            if (rawDeltaTime <= 0f)
-                return;
-            float dt = NexusMath.SafeDeltaTime(rawDeltaTime);
 
             pitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
