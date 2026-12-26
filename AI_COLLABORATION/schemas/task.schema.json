@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus4.example/schemas/ai-task.schema.json",
+  "title": "NEXUS AI Collaboration Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id",
+    "title",
+    "status",
+    "owner",
+    "target",
+    "scope",
+    "deliverables",
+    "acceptance_criteria"
+  ],
+  "properties": {
+    "task_id": {
+      "type": "string",
+      "pattern": "^NEXUS-[0-9]{3,}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5
+    },
+    "status": {
+      "enum": [
+        "DRAFT",
+        "READY_FOR_REVIEW",
+        "REVIEWED",
+        "ACCEPTED",
+        "REJECTED",
+        "IMPLEMENTED",
+        "VERIFIED",
+        "BLOCKED"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "enum": ["PROJECT_OWNER", "CHATGPT_LEAD", "EXTERNAL_REVIEWER"]
+    },
+    "target": {
+      "type": "object",
+      "required": ["engine", "platform"],
+      "properties": {
+        "engine": { "type": "string", "const": "Unity 6.3 LTS" },
+        "language": { "type": "string", "const": "C#" },
+        "platform": { "type": "string", "const": "Android" }
+      },
+      "additionalProperties": false
+    },
+    "base_branch": { "type": "string" },
+    "scope": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "out_of_scope": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "deliverables": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "properties": {
+          "name": { "type": "string" },
+          "status": { "enum": ["PASS", "FAIL", "NOT_RUN"] },
+          "evidence": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "security_notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
