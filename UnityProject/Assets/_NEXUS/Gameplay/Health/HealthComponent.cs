@@ -25,6 +25,12 @@ namespace NEXUS.Gameplay.Health
         private float currentHealth;
         private bool depletedEventRaised;
 
+        /// <summary>Raised after health changes. Subscribe/unsubscribe with the listener lifecycle.</summary>
+        public event Action<float, float> HealthChanged;
+
+        /// <summary>Raised once when health crosses from positive to zero.</summary>
+        public event Action Depleted;
+
         public float CurrentHealth => currentHealth;
         public float MaxHealth => maxHealth;
         public float HealthFraction => maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
@@ -35,8 +41,9 @@ namespace NEXUS.Gameplay.Health
             SanitizeConfiguration();
             currentHealth = Mathf.Clamp(startingHealth, 0f, maxHealth);
             depletedEventRaised = currentHealth <= 0f;
-            onHealthChanged?.Invoke(currentHealth, maxHealth);
-            if (depletedEventRaised) onDepleted?.Invoke();
+            NotifyHealthChanged(currentHealth, maxHealth);
+            if (depletedEventRaised)
+                NotifyDepleted();
         }
 
         /// <summary>Applies a finite positive gameplay amount and returns the actual health lost.</summary>
@@ -46,17 +53,27 @@ namespace NEXUS.Gameplay.Health
                 return 0f;
 
             float previous = currentHealth;
-            currentHealth = Mathf.Max(0f, currentHealth - amount);
-            float applied = previous - currentHealth;
+            float nextHealth = Mathf.Max(0f, previous - amount);
+            float applied = previous - nextHealth;
             if (applied <= 0f)
                 return 0f;
 
-            onHealthChanged?.Invoke(currentHealth, maxHealth);
-            if (currentHealth <= 0f && !depletedEventRaised)
-            {
+            bool becameDepleted = nextHealth <= 0f && !depletedEventRaised;
+
+            // Commit the complete state before invoking user callbacks. This makes
+            // recursive ApplyDamage calls harmless and preserves the death transition.
+            currentHealth = nextHealth;
+            if (becameDepleted)
                 depletedEventRaised = true;
-                onDepleted?.Invoke();
-            }
+
+            float healthSnapshot = currentHealth;
+            float maxHealthSnapshot = maxHealth;
+            NotifyHealthChanged(healthSnapshot, maxHealthSnapshot);
+
+            // This reports the transition that occurred, even if a health-change
+            // listener synchronously resets the component during notification.
+            if (becameDepleted)
+                NotifyDepleted();
 
             return applied;
         }
@@ -71,20 +88,39 @@ namespace NEXUS.Gameplay.Health
             currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
             float restored = currentHealth - previous;
             if (restored > 0f)
-                onHealthChanged?.Invoke(currentHealth, maxHealth);
+                NotifyHealthChanged(currentHealth, maxHealth);
             return restored;
         }
 
-        /// <summary>Restores configured starting health; only raises depletion when crossing into zero.</summary>
+        /// <summary>Restores configured starting health and safely re-synchronizes configuration.</summary>
         public void ResetHealth()
         {
+            SanitizeConfiguration();
+
             bool wasAlive = IsAlive;
             currentHealth = Mathf.Clamp(startingHealth, 0f, maxHealth);
             bool isNowDepleted = currentHealth <= 0f;
+            bool becameDepleted = wasAlive && isNowDepleted;
             depletedEventRaised = isNowDepleted;
-            onHealthChanged?.Invoke(currentHealth, maxHealth);
-            if (wasAlive && isNowDepleted)
-                onDepleted?.Invoke();
+
+            float healthSnapshot = currentHealth;
+            float maxHealthSnapshot = maxHealth;
+            NotifyHealthChanged(healthSnapshot, maxHealthSnapshot);
+
+            if (becameDepleted)
+                NotifyDepleted();
+        }
+
+        private void NotifyHealthChanged(float health, float maximum)
+        {
+            HealthChanged?.Invoke(health, maximum);
+            onHealthChanged?.Invoke(health, maximum);
+        }
+
+        private void NotifyDepleted()
+        {
+            Depleted?.Invoke();
+            onDepleted?.Invoke();
         }
 
         private void SanitizeConfiguration()
