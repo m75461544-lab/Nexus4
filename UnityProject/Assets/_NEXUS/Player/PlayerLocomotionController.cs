@@ -1,3 +1,4 @@
+using NEXUS.Core;
 using NEXUS.Core.Contracts;
 using NEXUS.Core.Data;
 using NEXUS.Core.Enums;
@@ -12,6 +13,7 @@ namespace NEXUS.Player
     {
         [Header("Input and Camera")]
         [SerializeField] private MonoBehaviour inputSourceComponent;
+        [SerializeField] private MonoBehaviour healthReadableComponent;
         [SerializeField] private Transform cameraTarget;
         [SerializeField] private Transform movementReference;
         [Header("Movement")]
@@ -22,6 +24,7 @@ namespace NEXUS.Player
 
         private CharacterController characterController;
         private IPlayerInputSource inputSource;
+        private IHealthReadable healthReadable;
         private Vector3 worldVelocity;
         private float verticalVelocity;
         private LocomotionSnapshot currentSnapshot;
@@ -36,6 +39,7 @@ namespace NEXUS.Player
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
+
             if (inputSourceComponent != null)
                 inputSource = inputSourceComponent as IPlayerInputSource;
             else
@@ -51,22 +55,68 @@ namespace NEXUS.Player
                     }
                 }
             }
-            if (inputSource == null) Debug.LogError("NEXUS: Assign a component implementing IPlayerInputSource.", this);
+
+            if (healthReadableComponent != null)
+                healthReadable = healthReadableComponent as IHealthReadable;
+            else
+            {
+                MonoBehaviour[] components = GetComponents<MonoBehaviour>();
+                for (int i = 0; i < components.Length; i++)
+                {
+                    if (components[i] is IHealthReadable readable)
+                    {
+                        healthReadableComponent = components[i];
+                        healthReadable = readable;
+                        break;
+                    }
+                }
+            }
+
+            if (inputSource == null)
+                Debug.LogError("NEXUS: Assign a component implementing IPlayerInputSource.", this);
+            if (healthReadableComponent != null && healthReadable == null)
+                Debug.LogError("NEXUS: The assigned health component must implement IHealthReadable.", this);
+
             if (movementReference == null && UnityEngine.Camera.main != null)
                 movementReference = UnityEngine.Camera.main.transform;
+
             PublishSnapshot(Vector2.zero);
         }
 
         private void Update()
         {
-            if (inputSource == null || characterController == null) return;
+            if (inputSource == null || characterController == null)
+                return;
+
             float dt = Time.deltaTime;
-            if (dt <= 0f) return;
+            if (dt <= 0f)
+                return;
+            dt = NexusMath.SafeDeltaTime(dt);
 
-            if (inputSource.ReadCameraTogglePressed())
-                currentCameraMode = currentCameraMode == CameraMode.ThirdPerson ? CameraMode.FirstPerson : CameraMode.ThirdPerson;
+            // Read one-shot actions every frame so they cannot remain latched while dead.
+            bool cameraTogglePressed = inputSource.ReadCameraTogglePressed();
+            bool jumpPressed = inputSource.ReadJumpPressed();
+            Vector2 moveInput = Vector2.ClampMagnitude(NexusMath.Sanitize(inputSource.ReadMove()), 1f);
 
-            Vector2 moveInput = Vector2.ClampMagnitude(inputSource.ReadMove(), 1f);
+            if (healthReadable != null && !healthReadable.IsAlive)
+            {
+                // A dead character cannot move, turn, jump, or toggle camera.
+                // Gravity continues so an airborne character can settle naturally.
+                if (characterController.isGrounded && verticalVelocity < 0f)
+                    verticalVelocity = -2f;
+
+                verticalVelocity += gravity * dt;
+                characterController.Move(Vector3.up * (verticalVelocity * dt));
+                worldVelocity = characterController.velocity;
+                PublishSnapshot(Vector2.zero);
+                return;
+            }
+
+            if (cameraTogglePressed)
+                currentCameraMode = currentCameraMode == CameraMode.ThirdPerson
+                    ? CameraMode.FirstPerson
+                    : CameraMode.ThirdPerson;
+
             Vector3 forward = movementReference != null ? movementReference.forward : transform.forward;
             Vector3 right = movementReference != null ? movementReference.right : transform.right;
             forward = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
@@ -76,12 +126,14 @@ namespace NEXUS.Player
             if (direction.sqrMagnitude > 0.0001f)
             {
                 Quaternion target = Quaternion.LookRotation(direction, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, target, 1f - Mathf.Exp(-rotationSharpness * dt));
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation, target, NexusMath.ExpDampFactor(rotationSharpness, dt));
             }
 
-            if (characterController.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
-            if (characterController.isGrounded && inputSource.ReadJumpPressed())
-                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            if (characterController.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
+            if (characterController.isGrounded && jumpPressed)
+                verticalVelocity = NexusMath.CalculateJumpVelocity(jumpHeight, gravity);
 
             verticalVelocity += gravity * dt;
             characterController.Move((direction * moveSpeed + Vector3.up * verticalVelocity) * dt);
@@ -103,7 +155,8 @@ namespace NEXUS.Player
             moveSpeed = Mathf.Max(0f, moveSpeed);
             rotationSharpness = Mathf.Max(0f, rotationSharpness);
             jumpHeight = Mathf.Max(0f, jumpHeight);
-            if (gravity >= -0.01f) gravity = -0.01f;
+            if (gravity >= -0.01f)
+                gravity = -0.01f;
         }
     }
 }
