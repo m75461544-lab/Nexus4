@@ -65,7 +65,7 @@ def main() -> int:
 
     meta_paths = sorted(ASSETS.rglob("*.meta"))
     guid_to_path: dict[str, Path] = {}
-    guid_pattern = re.compile(r"^guid:\\s*([0-9a-fA-F]{32})\\s*$", re.MULTILINE)
+    guid_pattern = re.compile(r"^guid:\s*([0-9a-fA-F]{32})\s*$", re.MULTILINE)
 
     for path in meta_paths:
         try:
@@ -92,7 +92,7 @@ def main() -> int:
         if not meta.is_file():
             fail(f"Missing companion .meta: {meta.relative_to(ROOT)}")
 
-    directive_pattern = re.compile(r"^\\s*#\\s*(if|endif)\\b")
+    directive_pattern = re.compile(r"^\s*#\s*(if|endif)\b")
     for path in sorted(ASSETS.rglob("*.cs")):
         stack: list[int] = []
         try:
