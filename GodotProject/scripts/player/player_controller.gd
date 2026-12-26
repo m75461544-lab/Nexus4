@@ -47,3 +47,6 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
 	move_and_slide()
+	if visual.has_method("set_motion_amount"):
+		var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+		visual.set_motion_amount(clampf(horizontal_speed / move_speed, 0.0, 1.0) if is_on_floor() else 0.0)
