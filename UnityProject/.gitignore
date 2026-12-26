@@ -44,3 +44,10 @@ sysinfo.txt
 *.tmp
 *.bak
 *.orig
+
+# OS metadata and temporary Unity test scenes
+.DS_Store
+Thumbs.db
+Desktop.ini
+**/InitTestScene*.unity*
+crashlytics-build.properties

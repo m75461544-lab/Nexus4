@@ -32,6 +32,11 @@ namespace NEXUS.Testing.Combat.Editor
         {
             try
             {
+                // Protect the user's current work before creating assets or replacing the active scene.
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                    return;
+
+                ValidateTagManagerCapacity();
                 EnsureFolders();
                 int environment = EnsureLayer(EnvironmentLayer);
                 int playerLayer = EnsureLayer(PlayerLayer);
@@ -110,6 +115,55 @@ namespace NEXUS.Testing.Combat.Editor
                 AssetDatabase.CreateFolder(parent, child);
         }
 
+        private static void ValidateTagManagerCapacity()
+        {
+            UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
+            if (assets == null || assets.Length == 0 || assets[0] == null)
+                throw new InvalidOperationException(
+                    "ProjectSettings/TagManager.asset پیدا نشد. ابتدا یک پروژه واقعی Unity بسازید و دوباره تلاش کنید.");
+
+            SerializedObject manager = new SerializedObject(assets[0]);
+            SerializedProperty layers = manager.FindProperty("layers");
+            if (layers == null || !layers.isArray)
+                throw new InvalidOperationException("ساختار layers در TagManager.asset معتبر نیست.");
+
+            string[] requiredLayers =
+            {
+                EnvironmentLayer, PlayerLayer, EnemyLayer, PlayerHitboxLayer, EnemyHitboxLayer
+            };
+
+            int missingCount = 0;
+            for (int requiredIndex = 0; requiredIndex < requiredLayers.Length; requiredIndex++)
+            {
+                bool found = false;
+                for (int i = 8; i < layers.arraySize; i++)
+                {
+                    if (string.Equals(layers.GetArrayElementAtIndex(i).stringValue,
+                        requiredLayers[requiredIndex], StringComparison.Ordinal))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                    missingCount++;
+            }
+
+            int freeCount = 0;
+            for (int i = 8; i < layers.arraySize; i++)
+            {
+                if (string.IsNullOrEmpty(layers.GetArrayElementAtIndex(i).stringValue))
+                    freeCount++;
+            }
+
+            if (freeCount < missingCount)
+                throw new InvalidOperationException(
+                    "فضای خالی کافی برای لایه‌های موردنیاز وجود ندارد. " +
+                    "نیاز: " + missingCount + "، موجود: " + freeCount +
+                    ". هیچ پوشه یا Asset آزمایشی ساخته نشد.");
+        }
+
         private static int EnsureLayer(string layerName)
         {
             UnityEngine.Object[] assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset");
@@ -118,6 +172,9 @@ namespace NEXUS.Testing.Combat.Editor
 
             SerializedObject manager = new SerializedObject(assets[0]);
             SerializedProperty layers = manager.FindProperty("layers");
+            if (layers == null || !layers.isArray)
+                throw new InvalidOperationException("ساختار layers در TagManager.asset معتبر نیست.");
+
             for (int i = 8; i < layers.arraySize; i++)
             {
                 if (layers.GetArrayElementAtIndex(i).stringValue == layerName)
@@ -317,7 +374,7 @@ namespace NEXUS.Testing.Combat.Editor
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
             GameObject safeRoot = new GameObject("SafeAreaRoot", typeof(RectTransform));
@@ -336,7 +393,7 @@ namespace NEXUS.Testing.Combat.Editor
             panelRect.anchorMax = new Vector2(0f, 1f);
             panelRect.pivot = new Vector2(0f, 1f);
             panelRect.anchoredPosition = new Vector2(20f, -20f);
-            panelRect.sizeDelta = new Vector2(440f, 700f);
+            panelRect.sizeDelta = new Vector2(320f, 410f);
             panel.GetComponent<Image>().color = new Color(0.025f, 0.035f, 0.055f, 0.82f);
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -344,7 +401,7 @@ namespace NEXUS.Testing.Combat.Editor
                 font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             Text status = CreateText(panel.transform, "StatusText", font,
-                new Vector2(16f, -16f), new Vector2(408f, 280f), 22, TextAnchor.UpperLeft);
+                new Vector2(16f, -16f), new Vector2(288f, 112f), 18, TextAnchor.UpperLeft);
 
             CombatTestHarness harness = safeRoot.AddComponent<CombatTestHarness>();
             SetObject(harness, "playerHealth", playerHealth);
@@ -352,11 +409,19 @@ namespace NEXUS.Testing.Combat.Editor
             SetObject(harness, "statusText", status);
             SetEnemyEntries(harness, enemyA, enemyB);
 
-            Button damageButton = CreateButton(panel.transform, "Damage Player", font, 320f);
-            Button nextButton = CreateButton(panel.transform, "Select Next Enemy", font, 395f);
-            Button resetButton = CreateButton(panel.transform, "Reset Selected Enemy", font, 470f);
-            Button pauseButton = CreateButton(panel.transform, "Pause / Resume", font, 545f);
-            Button attackButton = CreateButton(panel.transform, "Player Attack", font, 620f);
+            Button damageButton = CreateButton(panel.transform, "Damage Player", font, 145f);
+            Button nextButton = CreateButton(panel.transform, "Select Next Enemy", font, 205f);
+            Button resetButton = CreateButton(panel.transform, "Reset Selected Enemy", font, 265f);
+            Button pauseButton = CreateButton(panel.transform, "Pause / Resume", font, 325f);
+
+            // Keep the attack control away from the left-side movement touch zone.
+            Button attackButton = CreateButton(safeRoot.transform, "Player Attack", font, 0f);
+            RectTransform attackRect = attackButton.GetComponent<RectTransform>();
+            attackRect.anchorMin = Vector2.zero;
+            attackRect.anchorMax = Vector2.zero;
+            attackRect.pivot = Vector2.zero;
+            attackRect.anchoredPosition = new Vector2(24f, 24f);
+            attackRect.sizeDelta = new Vector2(220f, 64f);
 
             UnityEventTools.AddPersistentListener(damageButton.onClick, harness.DamagePlayer);
             UnityEventTools.AddPersistentListener(nextButton.onClick, harness.SelectNextEnemy);
@@ -419,7 +484,7 @@ namespace NEXUS.Testing.Combat.Editor
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(16f, -top);
-            rect.sizeDelta = new Vector2(408f, 58f);
+            rect.sizeDelta = new Vector2(288f, 48f);
 
             Image image = buttonObject.GetComponent<Image>();
             image.color = new Color(0.12f, 0.27f, 0.42f, 0.96f);
@@ -427,7 +492,7 @@ namespace NEXUS.Testing.Combat.Editor
             button.targetGraphic = image;
 
             Text labelText = CreateText(buttonObject.transform, "Label", font,
-                Vector2.zero, new Vector2(408f, 58f), 22, TextAnchor.MiddleCenter);
+                Vector2.zero, new Vector2(288f, 48f), 18, TextAnchor.MiddleCenter);
             RectTransform labelRect = labelText.GetComponent<RectTransform>();
             labelRect.anchorMin = Vector2.zero;
             labelRect.anchorMax = Vector2.one;
