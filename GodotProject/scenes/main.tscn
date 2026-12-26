@@ -40,6 +40,6 @@ position = Vector3(0, -0.25, 0)
 shape = SubResource("BoxShape_ground")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
-position = Vector3(0, 1, 0)
+position = Vector3(0, 0.9, 0)
 
 [node name="MobileHUD" parent="." instance=ExtResource("2_hud")]
