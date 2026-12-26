@@ -261,9 +261,15 @@ namespace NEXUS.Testing.Combat
 
         private static string AppendHistory(string previous, string transition)
         {
-            return string.IsNullOrEmpty(previous) || previous == "No transitions"
-                ? transition
-                : previous + " -> " + transition;
+            if (string.IsNullOrEmpty(previous) || previous == "No transitions")
+                return transition;
+
+            // Keep only the most recent two transitions so HUD history cannot grow without bound.
+            int separator = previous.LastIndexOf(" -> ", StringComparison.Ordinal);
+            string mostRecent = separator >= 0
+                ? previous.Substring(separator + 4)
+                : previous;
+            return mostRecent + " -> " + transition;
         }
 
         private void DetectStateChanges()
@@ -296,22 +302,21 @@ namespace NEXUS.Testing.Combat
 
             statusBuilder.Length = 0;
             statusBuilder.Append("NEXUS COMBAT TEST").AppendLine();
-            statusBuilder.Append("Time: ").Append(Time.timeScale <= 0f ? "PAUSED" : "RUNNING").AppendLine();
-            statusBuilder.AppendLine();
+            statusBuilder.Append("Time: ")
+                .Append(Time.timeScale <= 0f ? "PAUSED" : "RUNNING").AppendLine();
 
             if (playerHealth != null)
             {
-                statusBuilder.Append("Player: ")
+                statusBuilder.Append("Player ")
                     .Append(playerHealth.CurrentHealth.ToString("F0")).Append("/")
                     .Append(playerHealth.MaxHealth.ToString("F0"))
-                    .Append(playerHealth.IsAlive ? " [Alive]" : " [Dead]").AppendLine();
+                    .Append(playerHealth.IsAlive ? " Alive" : " Dead").AppendLine();
             }
             else
             {
-                statusBuilder.AppendLine("Player: Unassigned");
+                statusBuilder.AppendLine("Player Unassigned");
             }
 
-            statusBuilder.AppendLine();
             if (enemies != null)
             {
                 for (int i = 0; i < enemies.Length; i++)
@@ -321,24 +326,25 @@ namespace NEXUS.Testing.Combat
                         continue;
 
                     string label = string.IsNullOrEmpty(entry.label) ? "Enemy " + (i + 1) : entry.label;
-                    statusBuilder.Append(i == selectedEnemyIndex ? "> " : "  ").Append(label).Append(": ");
+                    statusBuilder.Append(i == selectedEnemyIndex ? "> " : "  ")
+                        .Append(label).Append(" ");
 
                     if (entry.health != null)
                     {
                         statusBuilder.Append(entry.health.CurrentHealth.ToString("F0")).Append("/")
                             .Append(entry.health.MaxHealth.ToString("F0"))
-                            .Append(entry.health.IsAlive ? " [Alive]" : " [Dead]");
+                            .Append(entry.health.IsAlive ? " Alive" : " Dead");
                     }
                     else
                     {
                         statusBuilder.Append("Health Unassigned");
                     }
 
-                    statusBuilder.Append(" | State: ")
+                    statusBuilder.Append(" ")
                         .Append(entry.brain != null ? entry.brain.CurrentState : "Unassigned")
                         .AppendLine();
 
-                    statusBuilder.Append("    History: ")
+                    statusBuilder.Append("  History: ")
                         .Append(enemyHistory != null && i < enemyHistory.Length
                             ? enemyHistory[i] : "No transitions")
                         .AppendLine();
@@ -346,7 +352,6 @@ namespace NEXUS.Testing.Combat
             }
 
             EnemyEntry selected = GetSelectedEnemy();
-            statusBuilder.AppendLine();
             statusBuilder.Append("Selected: ")
                 .Append(selected != null && !string.IsNullOrEmpty(selected.label)
                     ? selected.label : "None");

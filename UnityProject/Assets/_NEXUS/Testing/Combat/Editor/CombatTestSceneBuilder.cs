@@ -402,8 +402,8 @@ namespace NEXUS.Testing.Combat.Editor
                 font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
             Text status = CreateText(panel.transform, "StatusText", font,
-                new Vector2(16f, -16f), new Vector2(288f, 128f), 14, TextAnchor.UpperLeft);
-            // Keep the HUD inside its allocated area even when histories become long.
+                new Vector2(16f, -16f), new Vector2(288f, 128f), 12, TextAnchor.UpperLeft);
+            // The harness emits a compact, fixed eight-line HUD; truncate only as a final safeguard.
             status.verticalOverflow = VerticalWrapMode.Truncate;
 
             CombatTestHarness harness = safeRoot.AddComponent<CombatTestHarness>();
