@@ -75,13 +75,16 @@ namespace NEXUS.Gameplay.Health
             return restored;
         }
 
-        /// <summary>Restores the configured starting health, for checkpoints or controlled resets.</summary>
+        /// <summary>Restores configured starting health; only raises depletion when crossing into zero.</summary>
         public void ResetHealth()
         {
+            bool wasAlive = IsAlive;
             currentHealth = Mathf.Clamp(startingHealth, 0f, maxHealth);
-            depletedEventRaised = currentHealth <= 0f;
+            bool isNowDepleted = currentHealth <= 0f;
+            depletedEventRaised = isNowDepleted;
             onHealthChanged?.Invoke(currentHealth, maxHealth);
-            if (depletedEventRaised) onDepleted?.Invoke();
+            if (wasAlive && isNowDepleted)
+                onDepleted?.Invoke();
         }
 
         private void OnValidate()
