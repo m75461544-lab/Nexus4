@@ -288,7 +288,7 @@ namespace NEXUS.Testing.Combat.Editor
             GameObject enemy = new GameObject(enemyName);
             enemy.layer = enemyLayer;
             enemy.transform.position = position;
-            enemy.transform.LookAt(target.position + Vector3.up);
+            enemy.transform.LookAt(new Vector3(target.position.x, enemy.transform.position.y, target.position.z));
 
             CharacterController controller = enemy.AddComponent<CharacterController>();
             controller.height = 1.8f;
@@ -522,6 +522,7 @@ namespace NEXUS.Testing.Combat.Editor
 
             Text labelText = CreateText(buttonObject.transform, "Label", font,
                 Vector2.zero, new Vector2(288f, 48f), 18, TextAnchor.MiddleCenter);
+            labelText.text = label;
             RectTransform labelRect = labelText.GetComponent<RectTransform>();
             labelRect.anchorMin = Vector2.zero;
             labelRect.anchorMax = Vector2.one;
