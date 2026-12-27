@@ -12,6 +12,7 @@ namespace NEXUS.Gameplay.Combat
         private enum BrainState { Idle, Chase, Attack, Dead }
         private static readonly string[] StateNames = { "Idle", "Chase", "Attack", "Dead" };
         private const float HomeArrivalRadiusSqr = 0.25f;
+        private const float DefaultReturnHomeTimeout = 8f;
 
         [Header("Target")]
         [SerializeField] private Transform target;
@@ -25,6 +26,7 @@ namespace NEXUS.Gameplay.Combat
         [SerializeField, Min(0.1f)] private float leashRange = 20f;
         [SerializeField, Min(0f)] private float moveSpeed = 2.8f;
         [SerializeField, Min(0f)] private float turnSharpness = 10f;
+        [SerializeField, Min(1f)] private float returnHomeTimeout = DefaultReturnHomeTimeout;
         [SerializeField] private float gravity = -20f;
 
         private CharacterController characterController;
@@ -34,6 +36,7 @@ namespace NEXUS.Gameplay.Combat
         private Vector3 spawnPosition;
         private float verticalVelocity;
         private bool returningHome;
+        private float returnHomeElapsed;
 
         // Returns cached string references, avoiding state.ToString() allocations.
         public string CurrentState => StateNames[(int)state];
@@ -135,11 +138,27 @@ namespace NEXUS.Gameplay.Combat
             if (returningHome)
             {
                 if (fromSpawn.sqrMagnitude <= HomeArrivalRadiusSqr)
+                {
                     returningHome = false;
+                    returnHomeElapsed = 0f;
+                }
                 else
                 {
-                    ReturnHome(dt);
-                    return;
+                    returnHomeElapsed += dt;
+                    if (returnHomeElapsed >= returnHomeTimeout)
+                    {
+                        // A blocked enemy must not remain permanently locked in return mode.
+                        // Rebase its home point here, then resume normal target detection next frame.
+                        spawnPosition = transform.position;
+                        returningHome = false;
+                        returnHomeElapsed = 0f;
+                        fromSpawn = Vector3.zero;
+                    }
+                    else
+                    {
+                        ReturnHome(dt);
+                        return;
+                    }
                 }
             }
 
@@ -147,6 +166,7 @@ namespace NEXUS.Gameplay.Combat
                 distance > detectionRange)
             {
                 returningHome = fromSpawn.sqrMagnitude > HomeArrivalRadiusSqr;
+                returnHomeElapsed = 0f;
                 if (returningHome)
                     ReturnHome(dt);
                 else
@@ -195,6 +215,7 @@ namespace NEXUS.Gameplay.Combat
             spawnPosition = newSpawnPosition;
             transform.position = newSpawnPosition;
             returningHome = false;
+            returnHomeElapsed = 0f;
             verticalVelocity = 0f;
             state = ownerHealth == null || ownerHealth.IsAlive ? BrainState.Idle : BrainState.Dead;
 
@@ -240,6 +261,7 @@ namespace NEXUS.Gameplay.Combat
         {
             state = BrainState.Dead;
             returningHome = false;
+            returnHomeElapsed = 0f;
             if (meleeAttack != null)
                 meleeAttack.ResetAttackState();
             if (characterController != null)
@@ -253,6 +275,7 @@ namespace NEXUS.Gameplay.Combat
             leashRange = Mathf.Max(attackRange, leashRange);
             moveSpeed = Mathf.Max(0f, moveSpeed);
             turnSharpness = Mathf.Max(0f, turnSharpness);
+            returnHomeTimeout = Mathf.Max(1f, returnHomeTimeout);
             if (gravity > -0.01f)
                 gravity = -0.01f;
         }

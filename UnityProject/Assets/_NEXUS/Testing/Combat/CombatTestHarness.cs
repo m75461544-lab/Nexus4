@@ -3,6 +3,7 @@ using System;
 using System.Text;
 using NEXUS.Gameplay.Combat;
 using NEXUS.Gameplay.Health;
+using NEXUS.Player;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,6 +29,8 @@ namespace NEXUS.Testing.Combat
 
         [Header("Player")]
         [SerializeField] private HealthComponent playerHealth;
+        [SerializeField] private Transform playerRespawnPoint;
+        [SerializeField] private PlayerLocomotionController playerLocomotion;
         [SerializeField, Min(0f)] private float testDamageAmount = 25f;
 
         [Header("Enemies")]
@@ -59,9 +62,27 @@ namespace NEXUS.Testing.Combat
             }
         }
 
+        private bool hasStarted;
+        private bool healthEventsBound;
+
         private void OnEnable()
         {
             BindHealthEvents();
+            statusDirty = true;
+
+            // On the initial enable, HealthComponent.Awake may not have run yet.
+            // Start performs the first state snapshot after every active Awake.
+            if (hasStarted)
+            {
+                SynchronizeHealthState();
+                RefreshStatus();
+            }
+        }
+
+        private void Start()
+        {
+            hasStarted = true;
+            SynchronizeHealthState();
             statusDirty = true;
             RefreshStatus();
         }
@@ -94,6 +115,37 @@ namespace NEXUS.Testing.Combat
             }
 
             playerHealth.ApplyDamage(testDamageAmount);
+            statusDirty = true;
+            RefreshStatus();
+        }
+
+        /// <summary>Restores player health and safely teleports the player to the test spawn.</summary>
+        public void ResetPlayer()
+        {
+            if (playerHealth == null || playerRespawnPoint == null)
+            {
+                Debug.LogWarning("NEXUS Test Harness: Player Health and Player Spawn must be assigned.", this);
+                return;
+            }
+
+            CharacterController controller = playerLocomotion != null
+                ? playerLocomotion.GetComponent<CharacterController>()
+                : playerHealth.GetComponent<CharacterController>();
+            Transform playerRoot = playerLocomotion != null
+                ? playerLocomotion.transform
+                : playerHealth.transform.root;
+            if (controller != null)
+                controller.enabled = false;
+
+            playerHealth.ResetHealth();
+            playerRoot.position = playerRespawnPoint.position;
+            if (playerLocomotion != null)
+                playerLocomotion.ResetMotionState();
+
+            if (controller != null)
+                controller.enabled = playerHealth.IsAlive;
+
+            SynchronizeHealthState();
             statusDirty = true;
             RefreshStatus();
         }
@@ -170,7 +222,10 @@ namespace NEXUS.Testing.Combat
 
         private void BindHealthEvents()
         {
-            playerWasAlive = playerHealth != null && playerHealth.IsAlive;
+            if (healthEventsBound)
+                return;
+
+            healthEventsBound = true;
             if (playerHealth != null)
             {
                 playerHealth.HealthChanged += OnPlayerHealthChanged;
@@ -186,7 +241,6 @@ namespace NEXUS.Testing.Combat
                 if (entry == null || entry.health == null)
                     continue;
 
-                enemyWasAlive[i] = entry.health.IsAlive;
                 int entryIndex = i;
                 entry.healthChangedHandler = (current, maximum) =>
                     OnEnemyHealthChanged(entryIndex, current, maximum);
@@ -196,8 +250,27 @@ namespace NEXUS.Testing.Combat
             }
         }
 
+        private void SynchronizeHealthState()
+        {
+            playerWasAlive = playerHealth != null && playerHealth.IsAlive;
+
+            if (enemies == null || enemyWasAlive == null)
+                return;
+
+            int count = Mathf.Min(enemies.Length, enemyWasAlive.Length);
+            for (int i = 0; i < count; i++)
+            {
+                EnemyEntry entry = enemies[i];
+                enemyWasAlive[i] = entry != null && entry.health != null && entry.health.IsAlive;
+            }
+        }
+
         private void UnbindHealthEvents()
         {
+            if (!healthEventsBound)
+                return;
+
+            healthEventsBound = false;
             if (playerHealth != null)
             {
                 playerHealth.HealthChanged -= OnPlayerHealthChanged;
@@ -245,6 +318,9 @@ namespace NEXUS.Testing.Combat
                 return;
 
             bool isAlive = current > 0f;
+            if (enemyHistory == null || index >= enemyHistory.Length)
+                return;
+
             if (enemyWasAlive[index] && !isAlive)
                 enemyHistory[index] = AppendHistory(enemyHistory[index], "Died");
             else if (!enemyWasAlive[index] && isAlive)
@@ -261,9 +337,15 @@ namespace NEXUS.Testing.Combat
 
         private static string AppendHistory(string previous, string transition)
         {
-            return string.IsNullOrEmpty(previous) || previous == "No transitions"
-                ? transition
-                : previous + " -> " + transition;
+            if (string.IsNullOrEmpty(previous) || previous == "No transitions")
+                return transition;
+
+            // Keep only the most recent two transitions so HUD history cannot grow without bound.
+            int separator = previous.LastIndexOf(" -> ", StringComparison.Ordinal);
+            string mostRecent = separator >= 0
+                ? previous.Substring(separator + 4)
+                : previous;
+            return mostRecent + " -> " + transition;
         }
 
         private void DetectStateChanges()
@@ -273,6 +355,9 @@ namespace NEXUS.Testing.Combat
 
             for (int i = 0; i < enemies.Length; i++)
             {
+                if (i >= lastEnemyStates.Length)
+                    break;
+
                 EnemyEntry entry = enemies[i];
                 string state = entry != null && entry.brain != null
                     ? entry.brain.CurrentState
@@ -296,22 +381,21 @@ namespace NEXUS.Testing.Combat
 
             statusBuilder.Length = 0;
             statusBuilder.Append("NEXUS COMBAT TEST").AppendLine();
-            statusBuilder.Append("Time: ").Append(Time.timeScale <= 0f ? "PAUSED" : "RUNNING").AppendLine();
-            statusBuilder.AppendLine();
+            statusBuilder.Append("Time: ")
+                .Append(Time.timeScale <= 0f ? "PAUSED" : "RUNNING").AppendLine();
 
             if (playerHealth != null)
             {
-                statusBuilder.Append("Player: ")
+                statusBuilder.Append("Player ")
                     .Append(playerHealth.CurrentHealth.ToString("F0")).Append("/")
                     .Append(playerHealth.MaxHealth.ToString("F0"))
-                    .Append(playerHealth.IsAlive ? " [Alive]" : " [Dead]").AppendLine();
+                    .Append(playerHealth.IsAlive ? " Alive" : " Dead").AppendLine();
             }
             else
             {
-                statusBuilder.AppendLine("Player: Unassigned");
+                statusBuilder.AppendLine("Player Unassigned");
             }
 
-            statusBuilder.AppendLine();
             if (enemies != null)
             {
                 for (int i = 0; i < enemies.Length; i++)
@@ -321,24 +405,25 @@ namespace NEXUS.Testing.Combat
                         continue;
 
                     string label = string.IsNullOrEmpty(entry.label) ? "Enemy " + (i + 1) : entry.label;
-                    statusBuilder.Append(i == selectedEnemyIndex ? "> " : "  ").Append(label).Append(": ");
+                    statusBuilder.Append(i == selectedEnemyIndex ? "> " : "  ")
+                        .Append(label).Append(" ");
 
                     if (entry.health != null)
                     {
                         statusBuilder.Append(entry.health.CurrentHealth.ToString("F0")).Append("/")
                             .Append(entry.health.MaxHealth.ToString("F0"))
-                            .Append(entry.health.IsAlive ? " [Alive]" : " [Dead]");
+                            .Append(entry.health.IsAlive ? " Alive" : " Dead");
                     }
                     else
                     {
                         statusBuilder.Append("Health Unassigned");
                     }
 
-                    statusBuilder.Append(" | State: ")
+                    statusBuilder.Append(" ")
                         .Append(entry.brain != null ? entry.brain.CurrentState : "Unassigned")
                         .AppendLine();
 
-                    statusBuilder.Append("    History: ")
+                    statusBuilder.Append("  History: ")
                         .Append(enemyHistory != null && i < enemyHistory.Length
                             ? enemyHistory[i] : "No transitions")
                         .AppendLine();
@@ -346,7 +431,6 @@ namespace NEXUS.Testing.Combat
             }
 
             EnemyEntry selected = GetSelectedEnemy();
-            statusBuilder.AppendLine();
             statusBuilder.Append("Selected: ")
                 .Append(selected != null && !string.IsNullOrEmpty(selected.label)
                     ? selected.label : "None");
