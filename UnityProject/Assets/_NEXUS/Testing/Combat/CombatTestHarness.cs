@@ -51,15 +51,7 @@ namespace NEXUS.Testing.Combat
 
         private void Awake()
         {
-            int count = enemies != null ? enemies.Length : 0;
-            enemyWasAlive = new bool[count];
-            enemyHistory = new string[count];
-            lastEnemyStates = new string[count];
-            for (int i = 0; i < count; i++)
-            {
-                enemyHistory[i] = "No transitions";
-                lastEnemyStates[i] = string.Empty;
-            }
+            EnsureEnemyTrackingArrays();
         }
 
         private bool hasStarted;
@@ -220,8 +212,38 @@ namespace NEXUS.Testing.Combat
             return enemies[selectedEnemyIndex];
         }
 
+        private void EnsureEnemyTrackingArrays()
+        {
+            int count = enemies != null ? enemies.Length : 0;
+
+            int previousAliveLength = enemyWasAlive != null ? enemyWasAlive.Length : 0;
+            if (enemyWasAlive == null)
+                enemyWasAlive = new bool[count];
+            else if (enemyWasAlive.Length != count)
+                Array.Resize(ref enemyWasAlive, count);
+            for (int i = previousAliveLength; i < count; i++)
+                enemyWasAlive[i] = enemies[i] != null && enemies[i].health != null && enemies[i].health.IsAlive;
+
+            int previousHistoryLength = enemyHistory != null ? enemyHistory.Length : 0;
+            if (enemyHistory == null)
+                enemyHistory = new string[count];
+            else if (enemyHistory.Length != count)
+                Array.Resize(ref enemyHistory, count);
+            for (int i = previousHistoryLength; i < count; i++)
+                enemyHistory[i] = "No transitions";
+
+            int previousStateLength = lastEnemyStates != null ? lastEnemyStates.Length : 0;
+            if (lastEnemyStates == null)
+                lastEnemyStates = new string[count];
+            else if (lastEnemyStates.Length != count)
+                Array.Resize(ref lastEnemyStates, count);
+            for (int i = previousStateLength; i < count; i++)
+                lastEnemyStates[i] = string.Empty;
+        }
+
         private void BindHealthEvents()
         {
+            EnsureEnemyTrackingArrays();
             if (healthEventsBound)
                 return;
 
@@ -252,6 +274,7 @@ namespace NEXUS.Testing.Combat
 
         private void SynchronizeHealthState()
         {
+            EnsureEnemyTrackingArrays();
             playerWasAlive = playerHealth != null && playerHealth.IsAlive;
 
             if (enemies == null || enemyWasAlive == null)
@@ -314,7 +337,9 @@ namespace NEXUS.Testing.Combat
 
         private void OnEnemyHealthChanged(int index, float current, float maximum)
         {
-            if (enemyWasAlive == null || index < 0 || index >= enemyWasAlive.Length)
+            EnsureEnemyTrackingArrays();
+            if (enemies == null || index < 0 || index >= enemies.Length ||
+                enemyWasAlive == null || index >= enemyWasAlive.Length)
                 return;
 
             bool isAlive = current > 0f;
@@ -350,6 +375,7 @@ namespace NEXUS.Testing.Combat
 
         private void DetectStateChanges()
         {
+            EnsureEnemyTrackingArrays();
             if (enemies == null || lastEnemyStates == null)
                 return;
 

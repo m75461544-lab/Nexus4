@@ -170,7 +170,11 @@ namespace NEXUS.Gameplay.Combat
                 if (returningHome)
                     ReturnHome(dt);
                 else
+                {
+                    state = BrainState.Idle;
+                    meleeAttack?.CancelAttack();
                     MoveWithGravity(Vector3.zero, dt);
+                }
                 return;
             }
 
